@@ -20,6 +20,7 @@ from .common import (
     load_incidents,
     result_hypotheses,
     score_hypotheses,
+    summarize_results,
     write_json,
 )
 from .meter import LLMUsageMeter
@@ -139,13 +140,7 @@ def main(argv: list[str] | None = None) -> int:
         "model": MODEL,
         "n_requested": args.n,
         "incidents": results,
-        "summary": {
-            "incidents": len(results),
-            "true_cause_survived": sum(1 for r in results if r["score"]["true_cause_survived"]),
-            "wall_clock_s_total": round(sum(r["wall_clock_s"] for r in results), 3),
-            "total_tokens": sum(r["total_tokens"] for r in results),
-            "cost_usd_total": round(sum(r["cost_usd"] or 0.0 for r in results), 6),
-        },
+        "summary": summarize_results(results),
     }
     write_json(args.out, out)
     print(f"wrote {args.out}")

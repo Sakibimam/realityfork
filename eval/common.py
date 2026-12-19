@@ -48,19 +48,21 @@ KIND_SYNONYMS = {
 
 def _stem(t: str) -> str:
     if len(t) > 4 and t.endswith("ies"):
-        t = t[:-3] + "y"
-    for suf in ("ing", "ion", "ed", "es", "s", "e"):
+        return t[:-3] + "y"
+    for suf in ("ing", "ed", "ion"):
         if len(t) > 4 and t.endswith(suf):
-            return t[: -len(suf)]
+            t = t[: -len(suf)]
+            break
+    if len(t) > 4 and t.endswith("s") and not t.endswith("ss"):
+        t = t[:-1]
+    if len(t) > 4 and t.endswith("e"):
+        t = t[:-1]
     return t
 
 
 def tokenize(text: str) -> set[str]:
-    return {
-        _stem(t)
-        for t in re.findall(r"[a-z0-9_]+", (text or "").lower())
-        if t not in _STOP and len(t) > 1
-    }
+    raw = re.findall(r"\d{4}-\d{2}(?:-\d{2})?|\d+\.\d+|[a-z][a-z0-9_]*", (text or "").lower())
+    return {_stem(t) for t in raw if t not in _STOP and len(t) > 1}
 
 
 def ground_truth_text(incident: dict[str, Any]) -> str:
@@ -101,6 +103,17 @@ def _date_tokens(incident: dict[str, Any]) -> set[str]:
     return out
 
 
+def _country_alias_hit(text: str, country: str) -> bool:
+    c = (country or "").lower().strip()
+    if not c:
+        return False
+    if c in text:
+        return True
+    if c == "united kingdom" and re.search(r"\buk\b", text):
+        return True
+    return False
+
+
 def kind_signal_match(incident: dict[str, Any], statement: str) -> bool:
     """Kind-specific evidence check: the statement names this incident's mechanism and target."""
     kind = str(incident.get("kind", ""))
@@ -108,31 +121,57 @@ def kind_signal_match(incident: dict[str, Any], statement: str) -> bool:
     toks = tokenize(statement)
     text = (statement or "").lower()
     date_hit = any(d in text for d in _date_tokens(incident))
-    country = str(params.get("country") or incident.get("value") or "").lower()
+    country = str(params.get("country") or incident.get("value") or "")
+    value = str(incident.get("value") or "").lower()
 
     if kind == "duplicate_ingestion":
-        mech = _has_any(toks, {"duplicate", "duplicated", "double", "doubled", "twice", "ingested twice",
-                               "repeated", "replayed", "double-counted", "loaded twice"})
-        return mech and date_hit
+        mech = _has_any(toks, {"duplicate", "duplicated", "duplicating", "double", "doubled",
+                               "twice", "repeated", "replayed", "replaying", "reingested",
+                               "reinserted", "two"}) or any(p in text for p in (
+            "re-ingest", "re-insert", "two identical", "two copies", "second time",
+        ))
+        load_level = _has_any(toks, {"ingest", "ingestion", "ingested", "load", "loaded",
+                                     "loading", "batch", "replay", "replayed", "etl",
+                                     "feed", "source", "extract", "file", "files",
+                                     "delivered", "delivery", "retry", "insert", "inserted",
+                                     "reinsert", "reinserted", "append", "appended", "union"})
+        return mech and load_level and date_hit
     if kind == "currency_unit_change":
-        mech = _has_any(toks, {"currency", "conversion", "unit", "price", "prices", "1.4", "inflated"})
-        factor = str(params.get("price_factor", ""))
-        return mech and ((factor and factor in text) or date_hit or (country and country in text))
+        mech = bool(re.search(
+            r"\b(currency|currencies|conversion|converted|convert|pence|cents|eur|usd|gbp|denominated|denomination)\b",
+            text,
+        )) or any(p in text for p in (
+            "exchange rate", "unit-conversion", "unit conversion", "price-scale", "price scale",
+            "1.4", "mis-scaled", "scaled", "scale change",
+        ))
+        has_price = "price" in text
+        target = date_hit or _country_alias_hit(text, country)
+        return mech and has_price and target
     if kind == "missing_country_feed":
-        mech = _has_any(toks, {"missing", "absent", "gap", "dropped", "omitted", "feed", "zero", "no rows"})
-        return mech and date_hit and bool(country and country in text)
+        mech = _has_any(toks, {"omitted", "omission"}) or any(p in text for p in (
+            "not ingested", "never ingested", "not delivered", "never delivered",
+            "not loaded", "never loaded", "did not load", "failed to load",
+            "did not arrive", "never arrived", "not arrive",
+            "missing feed", "feed was missing", "feed missing", "feed failed", "feed failure",
+            "no feed", "no rows", "truncated",
+        )) or ("absent" in text and "being absent" not in text and "not absent" not in text)
+        return mech and date_hit and _country_alias_hit(text, country)
     if kind == "sku_remap":
         old = str(params.get("old_sku", "")).lower()
         new = str(params.get("new_sku", "")).lower()
-        mech = _has_any(toks, {"remap", "remapped", "split", "renamed", "reassigned", "recoded", "new stock code"})
-        return mech and ((old and old in text) or (new and new in text))
+        mech = _has_any(toks, {"remap", "remapped", "remapping", "renamed", "renaming",
+                               "split", "successor", "mapped", "mapping"}) or any(p in text for p in (
+            "new stock code", "new code", "re-coded", "recoded",
+        )) or bool(new and old and new in text and old in text)
+        return mech and bool(((old and old in text) or (new and new in text)))
     if kind == "promo_spike":
-        mech = _has_any(toks, {"promo", "promotion", "promotional", "campaign", "discount", "christmas"})
-        return mech and date_hit
+        mech = _has_any(toks, {"promo", "promotion", "promotional", "campaign"})
+        target = date_hit or bool(value and value in text) or ("christmas" in text)
+        return mech and target
     return False
 
 
-def is_true_cause(incident: dict[str, Any], statement: str, threshold: float = 0.6) -> bool:
+def is_true_cause(incident: dict[str, Any], statement: str, threshold: float = 0.85) -> bool:
     return kind_signal_match(incident, statement) or match_score(incident, statement) >= threshold
 
 
@@ -291,6 +330,27 @@ def score_hypotheses(incident: dict[str, Any], hypotheses: list[Any]) -> dict[st
             }
             for h in hypotheses
         ],
+    }
+
+
+def summarize_results(results: list[dict[str, Any]]) -> dict[str, Any]:
+    n = len(results)
+    scores = [r.get("score") or {} for r in results]
+    survived = sum(1 for s in scores if s.get("true_cause_survived"))
+    decoys = [s["decoys_rejected_pct"] for s in scores if s.get("decoys_rejected_pct") is not None]
+    unknown = [s["unknown_pct"] for s in scores if s.get("unknown_pct") is not None]
+    wall = sum(float(r.get("wall_clock_s") or 0) for r in results)
+    return {
+        "incidents": n,
+        "hypotheses_total": sum(int(s.get("n_hypotheses") or 0) for s in scores),
+        "true_cause_survived": survived,
+        "true_cause_survived_pct": round(100.0 * survived / n, 1) if n else 0.0,
+        "decoys_rejected_pct_mean": round(sum(decoys) / len(decoys), 1) if decoys else None,
+        "unknown_pct_mean": round(sum(unknown) / len(unknown), 1) if unknown else None,
+        "wall_clock_s_total": round(wall, 3),
+        "wall_clock_s_mean": round(wall / n, 3) if n else 0.0,
+        "total_tokens": sum(int(r.get("total_tokens") or 0) for r in results),
+        "cost_usd_total": round(sum(float(r.get("cost_usd") or 0) for r in results), 6),
     }
 
 
