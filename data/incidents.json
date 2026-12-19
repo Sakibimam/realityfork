@@ -1,0 +1,74 @@
+[
+  {
+    "id": "duplicate_ingestion",
+    "kind": "duplicate_ingestion",
+    "description": "All 1386 invoice lines dated 2011-03-25 were ingested twice (duplicate load), doubling reported revenue for that day.",
+    "metric": "revenue",
+    "dimension": "country",
+    "value": "United Kingdom",
+    "start": "2011-03-25",
+    "end": "2011-03-25",
+    "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-25 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-25.",
+    "params": {
+      "rows_duplicated": 1386
+    }
+  },
+  {
+    "id": "currency_unit_change",
+    "kind": "currency_unit_change",
+    "description": "United Kingdom prices between 2011-09-12 and 2011-09-23 were recorded 1.4x their true value (currency/unit conversion error), inflating UK revenue by 40%.",
+    "metric": "revenue",
+    "dimension": "country",
+    "value": "United Kingdom",
+    "start": "2011-09-12",
+    "end": "2011-09-23",
+    "ground_truth_hypothesis": "A currency/unit conversion error on United Kingdom orders from 2011-09-12 to 2011-09-23 multiplied unit prices by 1.4, inflating UK revenue by 40% for those days.",
+    "params": {
+      "country": "United Kingdom",
+      "price_factor": 1.4
+    }
+  },
+  {
+    "id": "missing_country_feed",
+    "kind": "missing_country_feed",
+    "description": "The United Kingdom feed was missing from 2011-07-04 to 2011-07-07 (7714 rows absent), so UK revenue reads zero for those days.",
+    "metric": "revenue",
+    "dimension": "country",
+    "value": "United Kingdom",
+    "start": "2011-07-04",
+    "end": "2011-07-07",
+    "ground_truth_hypothesis": "The United Kingdom data feed was missing for 2011-07-04 to 2011-07-07: no UK rows arrived for those days, so UK revenue dropped to zero.",
+    "params": {
+      "country": "United Kingdom",
+      "rows_deleted": 7714
+    }
+  },
+  {
+    "id": "sku_remap",
+    "kind": "sku_remap",
+    "description": "From 2011-06-13 onward stock code 85123A (WHITE HANGING HEART T-LIGHT HOLDER) was remapped to 85123B, splitting the product's sales across two SKU codes and dropping 85123A revenue to zero.",
+    "metric": "revenue",
+    "dimension": "stock_code",
+    "value": "85123A",
+    "start": "2011-06-13",
+    "end": "2011-12-09",
+    "ground_truth_hypothesis": "A SKU remap split product 85123A (WHITE HANGING HEART T-LIGHT HOLDER): from 2011-06-13 its sales were recorded under new stock code 85123B, so 85123A revenue fell to zero.",
+    "params": {
+      "old_sku": "85123A",
+      "new_sku": "85123B",
+      "rows_remapped": 1060
+    }
+  },
+  {
+    "id": "promo_spike",
+    "kind": "promo_spike",
+    "description": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled units sold across every CHRISTMAS SKU (e.g. 22086).",
+    "metric": "revenue",
+    "dimension": "stock_code",
+    "value": "22086",
+    "start": "2011-10-17",
+    "end": "2011-10-23",
+    "ground_truth_hypothesis": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled unit sales across all CHRISTMAS SKUs, a real demand spike rather than a data error.",
+    "params": {}
+  }
+]
