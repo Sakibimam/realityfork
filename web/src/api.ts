@@ -1,4 +1,4 @@
-import type { Anomaly, Evidence, Hypothesis, QuerySpec, Verdict } from "./types";
+import type { Anomaly, DonePayload, Evidence, Hypothesis, QuerySpec, Verdict } from "./types";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 
@@ -35,9 +35,9 @@ export async function fetchTournament(id: string): Promise<Record<string, unknow
 export type StreamHandlers = {
   onHypothesis: (h: Hypothesis) => void;
   onQuery: (hypothesisId: string | null, ev: Partial<Evidence>) => void;
-  onVerdict: (hypothesisId: string | null, verdict: Verdict, ev?: Partial<Evidence>, full?: Hypothesis) => void;
+  onVerdict: (hypothesisId: string | null, verdict: Verdict, full?: Hypothesis) => void;
   onRound: (round: number) => void;
-  onDone: (payload: unknown) => void;
+  onDone: (payload: DonePayload) => void;
   onError: (payload: unknown) => void;
 };
 
@@ -80,19 +80,22 @@ function idFrom(o: Record<string, unknown>): string | null {
   return v != null ? String(v) : null;
 }
 
+function parseEvent(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function streamTournament(id: string, handlers: StreamHandlers): () => void {
   const es = new EventSource(`${BASE}/api/tournaments/${id}/stream`);
+  let finished = false;
 
   const listen = (kind: string, fn: (data: unknown) => void) => {
     es.addEventListener(kind, (e) => {
       const msg = e as MessageEvent;
-      let data: unknown = null;
-      try {
-        data = JSON.parse(msg.data);
-      } catch {
-        data = msg.data;
-      }
-      fn(data);
+      fn(parseEvent(msg.data));
     });
   };
 
@@ -107,15 +110,15 @@ export function streamTournament(id: string, handlers: StreamHandlers): () => vo
 
   listen("query", (data) => {
     const o = (data ?? {}) as Record<string, unknown>;
-    const ev = (o.evidence ?? o) as Record<string, unknown>;
     handlers.onQuery(idFrom(o), {
-      sql: ev.sql != null ? String(ev.sql) : undefined,
-      rows: Array.isArray(ev.rows) ? (ev.rows as Record<string, unknown>[]) : undefined,
-      passed: typeof ev.passed === "boolean" ? ev.passed : undefined,
-      predicate: ev.predicate != null ? String(ev.predicate) : undefined,
-      expect: ev.expect,
-      error: typeof ev.error === "string" ? ev.error : undefined,
-      round: typeof ev.round === "number" ? ev.round : undefined,
+      sql: o.sql != null ? String(o.sql) : undefined,
+      rows: Array.isArray(o.rows) ? (o.rows as Record<string, unknown>[]) : [],
+      passed: typeof o.passed === "boolean" ? o.passed : undefined,
+      predicate: o.predicate != null ? String(o.predicate) : undefined,
+      expect: o.expect,
+      error: typeof o.error === "string" ? o.error : o.error === null ? null : undefined,
+      round: typeof o.round === "number" ? o.round : undefined,
+      latency_ms: typeof o.latency_ms === "number" ? o.latency_ms : undefined,
     });
   });
 
@@ -123,40 +126,42 @@ export function streamTournament(id: string, handlers: StreamHandlers): () => vo
     const o = (data ?? {}) as Record<string, unknown>;
     const full = normalizeHypothesis(o.hypothesis ?? data);
     if (full && full.verdict) {
-      handlers.onVerdict(full.id, full.verdict, undefined, full);
+      handlers.onVerdict(full.id, full.verdict, full);
       return;
     }
     const v = String(o.verdict ?? "");
     if (v !== "survived" && v !== "rejected" && v !== "unknown") return;
-    const ev = o.evidence as Record<string, unknown> | undefined;
-    handlers.onVerdict(
-      idFrom(o),
-      v,
-      ev
-        ? {
-            sql: ev.sql != null ? String(ev.sql) : undefined,
-            rows: Array.isArray(ev.rows) ? (ev.rows as Record<string, unknown>[]) : undefined,
-            passed: typeof ev.passed === "boolean" ? ev.passed : undefined,
-          }
-        : undefined,
-    );
+    handlers.onVerdict(idFrom(o), v);
   });
 
   listen("round", (data) => {
     const o = (data ?? {}) as Record<string, unknown>;
     handlers.onRound(typeof o.round === "number" ? o.round : 2);
   });
-  listen("done", handlers.onDone);
-  listen("error", (data) => {
-    if (data && typeof data === "object" && "error" in (data as Record<string, unknown>)) {
-      handlers.onError(data);
-    }
+
+  listen("done", (data) => {
+    finished = true;
+    handlers.onDone((data ?? {}) as DonePayload);
+  });
+
+  // EventSource fires a plain "error" event on disconnect too (including the normal
+  // close after "done"). Only a named server event carries data and counts as a failure.
+  es.addEventListener("error", (e) => {
+    if (finished) return;
+    const msg = e as MessageEvent;
+    if (typeof msg.data !== "string") return;
+    finished = true;
+    const o = (parseEvent(msg.data) ?? {}) as Record<string, unknown>;
+    handlers.onError({ error: typeof o.error === "string" ? o.error : "The tournament stream reported an error." });
   });
 
   es.onerror = () => {
-    if (es.readyState === EventSource.CLOSED) {
-      handlers.onError({ error: "stream closed" });
+    if (finished) {
+      es.close();
+      return;
     }
+    es.close();
+    handlers.onError({ error: "Lost the tournament stream. The API may be down." });
   };
 
   return () => es.close();

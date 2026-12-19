@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · incident console</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+  :root { --canvas: #141414; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1); }
+  :root {
+    --taste-ground: #0b0d11;
+    --taste-panel: #12151c;
+    --taste-raised: #171b24;
+    --taste-ink: #e7eaf0;
+    --taste-ink-soft: #9aa3b2;
+    --taste-ink-mute: #5d6574;
+    --taste-line: rgba(255,255,255,.08);
+    --taste-accent: #5b9cff;
+    --taste-survived: #3ecf8e;
+    --taste-rejected: #ff5c5c;
+    --taste-unknown: #e8a33d;
+    --taste-sans: "Inter", system-ui, sans-serif;
+    --taste-mono: "JetBrains Mono", ui-monospace, monospace;
+    --taste-radius: 8px;
+    --taste-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --taste-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · INCIDENT CONSOLE
+Source:   Vercel Status, Grafana Play, Linear · measured 2026-12-19 (computed styles read in Brave)
+Feels:    dark evidence console; hairlines instead of shadows; one accent, three verdict colours; motion only when a verdict lands
+Rules:    - Ground #0b0d11, panels #12151c, raised #171b24; hairlines 1px rgba(255,255,255,.08), never grey
+          - Ink #e7eaf0 / #9aa3b2 / #5d6574; never pure white text, never a drop shadow on dark
+          - Inter 400/500/600; display 20/26 -0.01em, body 13.5/19, caption 11.5/15 uppercase +0.08em
+          - Mono 12.5/18 tabular for every number, id, SQL and clock; never proportional digits
+          - One accent #5b9cff for selection, live and focus; verdict colours only on verdicts
+          - Radius 8 on controls, 10 on panels, 6 on chips; press scales .97 over 120ms
+          - Motion: verdict lands 240ms cubic-bezier(.23,1,.32,1); drawer 280ms cubic-bezier(.32,.72,0,1)
+Swaps:    Inter and JetBrains Mono load from Google Fonts; the sources use Inter (Linear, Grafana) directly
+Avoid:    gradients, glows, more than one accent, shadows, all-caps body text, card grids of equal weight
+-->
+
+<template id="palette" data-name="Palette · dark console, one accent, three verdicts" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12.5px/18px var(--taste-sans); }
+    .wrap { padding: 24px; }
+    .strip { display: flex; height: 96px; border-radius: 8px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px 16px; margin-top: 18px; }
+    .keys i { display: block; width: 12px; height: 12px; border-radius: 3px; margin-bottom: 6px; outline: 1px solid var(--taste-line); }
+    .hex { font-family: var(--taste-mono); font-size: 11.5px; }
+    .role { color: var(--taste-ink-mute); font-size: 11.5px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:58;background:#0b0d11"></div><div style="flex:20;background:#12151c"></div><div style="flex:8;background:#171b24"></div>
+      <div style="flex:4;background:#5b9cff"></div><div style="flex:3;background:#3ecf8e"></div><div style="flex:3;background:#ff5c5c"></div><div style="flex:3;background:#e8a33d"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#0b0d11"></i><span class="hex">#0b0d11</span><div class="role">ground · 58%</div></div>
+      <div><i style="background:#12151c"></i><span class="hex">#12151c</span><div class="role">panel · 20%</div></div>
+      <div><i style="background:#171b24"></i><span class="hex">#171b24</span><div class="role">raised · 8%</div></div>
+      <div><i style="background:#e7eaf0"></i><span class="hex">#e7eaf0</span><div class="role">ink · primary</div></div>
+      <div><i style="background:#9aa3b2"></i><span class="hex">#9aa3b2</span><div class="role">ink · soft</div></div>
+      <div><i style="background:#5d6574"></i><span class="hex">#5d6574</span><div class="role">ink · mute</div></div>
+      <div><i style="background:#5b9cff"></i><span class="hex">#5b9cff</span><div class="role">accent · live, focus</div></div>
+      <div><i style="background:#3ecf8e"></i><span class="hex">#3ecf8e</span><div class="role">survived</div></div>
+      <div><i style="background:#ff5c5c"></i><span class="hex">#ff5c5c</span><div class="role">rejected</div></div>
+      <div><i style="background:#e8a33d"></i><span class="hex">#e8a33d</span><div class="role">unknown</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Inter and JetBrains Mono" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 24px; display: grid; grid-template-columns: auto 1fr; gap: 4px 24px; align-items: end; }
+    .aa { font-size: 104px; line-height: .82; letter-spacing: -0.03em; font-weight: 600; }
+    .set { font-size: 14px; line-height: 21px; color: var(--taste-ink-soft); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 18px; border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--taste-line); font-size: 19px; }
+    .weights span { font-size: 11.5px; color: var(--taste-ink-mute); font-family: var(--taste-mono); }
+    .mono { grid-column: 1 / -1; margin-top: 14px; font-family: var(--taste-mono); font-size: 12.5px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="weights">
+      <div style="font-weight:600">Explanations die on evidence <span>600 · headings, stamps</span></div>
+      <div style="font-weight:500">Predicate held on the data <span>500 · labels, buttons</span></div>
+      <div style="font-weight:400;color:var(--taste-ink-soft)">A duplicate ingestion doubled revenue <span>400 · body</span></div>
+    </div>
+    <div class="mono">JetBrains Mono 400/500/600 · 0123456789 · SELECT count(*) FROM sales WHERE …</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · console hierarchy" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 200px; align-items: baseline; gap: 20px; padding: 12px 24px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 24px; }
+    .row:last-child { padding-bottom: 24px; }
+    .label { font-size: 11.5px; line-height: 16px; color: var(--taste-ink-mute); font-family: var(--taste-mono); }
+  </style>
+  <div class="row"><span style="font:600 20px/26px var(--taste-sans);letter-spacing:-0.01em">Anomaly on trial</span><span class="label">display · 600 · 20/26 · −0.01em</span></div>
+  <div class="row"><span style="font:600 14px/20px var(--taste-sans)">Survived · 3 predicates held</span><span class="label">heading · 600 · 14/20 · 0</span></div>
+  <div class="row"><span style="font:400 13.5px/19px var(--taste-sans);color:var(--taste-ink-soft)">The UK feed was missing for four days, so UK revenue reads zero.</span><span class="label">body · 400 · 13.5/19 · 0</span></div>
+  <div class="row"><span style="font:600 11.5px/15px var(--taste-sans);text-transform:uppercase;letter-spacing:0.08em;color:var(--taste-ink-mute)">In flight</span><span class="label">caption · 600 · 11.5/15 · +0.08em</span></div>
+  <div class="row"><span style="font:500 12.5px/18px var(--taste-mono);font-variant-numeric:tabular-nums;color:var(--taste-ink-soft)">00:41.2 · 218,402 tok · $0.2689</span><span class="label">mono · 500 · 12.5/18 · tabular</span></div>
+</template>
+
+<template id="signature" data-name="Signature · the race, three hypotheses land" data-w="960" data-h="420">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); height: 100%; overflow: hidden; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--taste-line); }
+    .brand { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+    .meters { display: flex; gap: 18px; font-family: var(--taste-mono); font-size: 12px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .meters b { color: var(--taste-ink); font-weight: 500; }
+    .lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 16px 20px; }
+    .lane { border: 1px solid var(--taste-line); border-radius: 10px; background: var(--taste-panel); padding: 10px; min-height: 240px; }
+    .lane h3 { margin: 0 0 10px; font: 600 11.5px/15px var(--taste-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--taste-ink-mute); display: flex; justify-content: space-between; }
+    .card { border: 1px solid var(--taste-line); border-radius: 8px; background: var(--taste-raised); padding: 10px 11px; margin-bottom: 8px; opacity: 0; transform: translateY(6px) scale(.98); transition: opacity 240ms var(--taste-ease), transform 240ms var(--taste-ease); }
+    .card.on { opacity: 1; transform: none; }
+    .stamp { font: 600 10.5px/14px var(--taste-mono); font-family: var(--taste-mono); letter-spacing: 0.06em; }
+    .s { color: var(--taste-survived); } .r { color: var(--taste-rejected); } .u { color: var(--taste-unknown); }
+    .st { font-size: 12.5px; line-height: 17px; color: var(--taste-ink); margin: 4px 0 6px; }
+    .ev { font-family: var(--taste-mono); font-size: 11px; color: var(--taste-ink-mute); }
+    .card.sv { border-color: rgba(62,207,142,.35); } .card.rj { border-color: rgba(255,92,92,.3); } .card.un { border-color: rgba(232,163,61,.35); }
+    .live { color: var(--taste-accent); }
+    .clock { position: absolute; }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  </style>
+  <div class="top">
+    <span class="brand">RealityFork</span>
+    <span class="meters"><span>clock <b>00:41.2</b></span><span>tokens <b>218,402</b></span><span>cost <b>$0.2689</b></span></span>
+  </div>
+  <div class="lanes">
+    <div class="lane"><h3><span>Survived</span><span>1</span></h3>
+      <div class="card sv"><div class="stamp s">SURVIVED</div><div class="st">Duplicate ingestion of 2011-03-25 doubled every line that day.</div><div class="ev">2/2 predicates held · 1,386 rows</div></div>
+    </div>
+    <div class="lane"><h3><span>Rejected</span><span>2</span></h3>
+      <div class="card rj"><div class="stamp r">REJECTED</div><div class="st">A UK price change explains the spike on that day.</div><div class="ev">0/1 held · expected 1,412 got 0</div></div>
+      <div class="card rj"><div class="stamp r">REJECTED</div><div class="st">The feed dropped UK rows for the week.</div><div class="ev">0/2 held · 1,386 rows present</div></div>
+    </div>
+    <div class="lane"><h3><span>Unknown</span><span>1</span></h3>
+      <div class="card un"><div class="stamp u">UNKNOWN</div><div class="st">A promo ran on the same SKU group.</div><div class="ev">query error · no decisive rows</div></div>
+    </div>
+  </div>
+</template>
+<script>
+  taste.setup('signature', (root) => {
+    const cards = [...root.querySelectorAll('.card')]
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cards.forEach(c => c.classList.add('on')); return }
+    let i = 0
+    const step = () => { cards.forEach((c, n) => c.classList.toggle('on', n <= i)); i = (i + 1) % (cards.length + 2) }
+    step()
+    const id = setInterval(step, 520)
+    return () => clearInterval(id)
+  })
+</script>
+
+<template id="primary-button" data-name="Button · run tournament, every state" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 14px 16px; padding: 24px; align-items: center; }
+    .label { font-size: 11.5px; color: var(--taste-ink-mute); font-family: var(--taste-mono); }
+    button { font: 500 13px/1 var(--taste-sans); border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; transition: transform 120ms var(--taste-ease), background-color 120ms ease, color 120ms ease; }
+    .primary { color: #0b0d11; background: #e7eaf0; } .primary:hover, .primary.is-hover { background: #ffffff; }
+    .secondary { color: var(--taste-ink); background: transparent; box-shadow: inset 0 0 0 1px var(--taste-line); } .secondary:hover, .secondary.is-hover { background: rgba(255,255,255,.05); }
+    .disabled { color: var(--taste-ink-mute); background: var(--taste-raised); cursor: default; }
+    button:active, button.is-press { transform: scale(.97); }
+    button:focus-visible, button.is-focus { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><span class="label">hover</span><span class="label">press</span><span class="label">focus</span>
+    <button class="primary" type="button">Run tournament</button><button class="primary is-hover" type="button">Run tournament</button><button class="primary is-press" type="button">Run tournament</button><button class="primary is-focus" type="button">Run tournament</button>
+    <button class="secondary" type="button">Retry</button><button class="secondary is-hover" type="button">Retry</button><button class="secondary is-press" type="button">Retry</button><button class="secondary is-focus" type="button">Retry</button>
+    <button class="disabled" type="button" disabled>Running tournament</button>
+  </div>
+</template>
+
+<template id="stamps" data-name="Verdict stamps · four states" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); }
+    .row { display: flex; gap: 10px; padding: 24px; flex-wrap: wrap; align-items: center; }
+    .stamp { font: 600 10.5px/1 var(--taste-mono); letter-spacing: 0.06em; padding: 5px 7px; border-radius: 5px; border: 1px solid; display: inline-flex; align-items: center; gap: 6px; }
+    .s { color: #3ecf8e; border-color: rgba(62,207,142,.35); background: rgba(62,207,142,.08); }
+    .r { color: #ff5c5c; border-color: rgba(255,92,92,.32); background: rgba(255,92,92,.07); }
+    .u { color: #e8a33d; border-color: rgba(232,163,61,.36); background: rgba(232,163,61,.08); }
+    .l { color: #5b9cff; border-color: rgba(91,156,255,.35); background: rgba(91,156,255,.08); }
+    .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .note { padding: 0 24px 22px; font-size: 12.5px; color: var(--taste-ink-mute); }
+  </style>
+  <div class="row">
+    <span class="stamp s">SURVIVED</span><span class="stamp r">REJECTED</span><span class="stamp u">UNKNOWN</span><span class="stamp l"><span class="dot"></span>IN FLIGHT</span>
+  </div>
+  <div class="note">A verdict is a word plus the count of predicates that held, never a coloured dot alone.</div>
+</template>
+
+<template id="card" data-name="Card · hypothesis in flight and settled" data-w="360">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); }
+    .stack { padding: 18px; display: grid; gap: 10px; }
+    .card { border: 1px solid var(--taste-line); border-radius: 8px; background: var(--taste-panel); padding: 11px 12px; cursor: pointer; transition: border-color 120ms ease, background-color 120ms ease, transform 120ms var(--taste-ease); }
+    .card:hover { background: var(--taste-raised); border-color: rgba(255,255,255,.16); }
+    .card:active { transform: scale(.985); }
+    .card:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .cat { font: 500 10.5px/1 var(--taste-mono); color: var(--taste-ink-mute); text-transform: uppercase; letter-spacing: 0.05em; }
+    .st { font-size: 13.5px; line-height: 19px; color: var(--taste-ink); margin: 0 0 8px; }
+    .ev { font-family: var(--taste-mono); font-size: 11px; line-height: 15px; color: var(--taste-ink-soft); border-top: 1px solid var(--taste-line); padding-top: 7px; display: flex; justify-content: space-between; }
+    .stamp { font: 600 10px/1 var(--taste-mono); letter-spacing: 0.06em; padding: 4px 6px; border-radius: 5px; border: 1px solid; }
+    .s { color: #3ecf8e; border-color: rgba(62,207,142,.35); background: rgba(62,207,142,.08); }
+    .l { color: #5b9cff; border-color: rgba(91,156,255,.35); background: rgba(91,156,255,.08); }
+  </style>
+  <div class="stack">
+    <div class="card" tabindex="0">
+      <div class="top"><span class="cat">data quality</span><span class="stamp l">IN FLIGHT</span></div>
+      <p class="st">A duplicate ingestion loaded the 2011-03-25 batch twice.</p>
+      <div class="ev"><span>2 queries · compiling</span><span>h07</span></div>
+    </div>
+    <div class="card" tabindex="0">
+      <div class="top"><span class="cat">pipeline</span><span class="stamp s">SURVIVED</span></div>
+      <p class="st">A duplicate ingestion loaded the 2011-03-25 batch twice.</p>
+      <div class="ev"><span>2/2 held · 1,386 rows</span><span>h07</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="motion" data-name="Motion · a verdict lands" data-w="420" data-h="200">
+  <style>
+    :host { display: block; position: relative; height: 100%; background: var(--taste-ground); font-family: var(--taste-sans); }
+    .stage { padding: 26px 24px; }
+    .card { width: 280px; border: 1px solid rgba(62,207,142,.35); border-radius: 8px; background: var(--taste-panel); padding: 11px 12px; }
+    .card.anim { animation: land 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .cat { font: 500 10.5px/1 var(--taste-mono); color: var(--taste-ink-mute); text-transform: uppercase; }
+    .stamp { font: 600 10px/1 var(--taste-mono); color: #3ecf8e; padding: 4px 6px; border-radius: 5px; border: 1px solid rgba(62,207,142,.35); background: rgba(62,207,142,.08); }
+    .st { font-size: 13px; line-height: 19px; color: var(--taste-ink); margin: 0; }
+    @keyframes land { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+    .pause { position: absolute; right: 12px; bottom: 10px; font: 11.5px var(--taste-mono); background: none; border: 0; color: var(--taste-ink-mute); cursor: pointer; }
+    .pause:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; border-radius: 3px; }
+    @media (prefers-reduced-motion: reduce) { .card.anim { animation: none; } }
+  </style>
+  <div class="stage">
+    <div class="card"><div class="top"><span class="cat">pipeline</span><span class="stamp">SURVIVED</span></div><p class="st">A duplicate ingestion loaded the 2011-03-25 batch twice.</p></div>
+  </div>
+  <button class="pause" type="button">Pause</button>
+</template>
+<script>
+  taste.setup('motion', (root) => {
+    const card = root.querySelector('.card'), btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { btn.hidden = true; return }
+    let paused = false
+    const tick = () => { if (paused) return; card.classList.remove('anim'); void card.offsetWidth; card.classList.add('anim') }
+    tick()
+    const id = setInterval(tick, 1900)
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause' })
+    return () => clearInterval(id)
+  })
+</script>
+
+<template id="application" data-name="Application · anomaly on trial and run control" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .wrap { padding: 22px; display: grid; gap: 12px; }
+    .panel { border: 1px solid var(--taste-line); border-radius: 10px; background: var(--taste-panel); padding: 14px 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .k { font: 600 11.5px/15px var(--taste-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--taste-ink-mute); }
+    .v { font-family: var(--taste-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .big { font: 600 20px/26px var(--taste-sans); letter-spacing: -0.01em; }
+    .soft { color: var(--taste-ink-soft); font-size: 12.5px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--taste-mono); color: var(--taste-accent); border: 1px solid rgba(91,156,255,.35); background: rgba(91,156,255,.08); padding: 5px 7px; border-radius: 5px; }
+    .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    input { width: 56px; background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: 8px; color: var(--taste-ink); font: 500 12.5px var(--taste-mono); padding: 9px 8px; text-align: center; }
+    input:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 1px; }
+    button { font: 500 13px/1 var(--taste-sans); border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; color: #0b0d11; background: #e7eaf0; transition: transform 120ms var(--taste-ease), background-color 120ms ease; }
+    button:hover { background: #fff; } button:active { transform: scale(.97); }
+    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+    .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .meta div { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: 8px; padding: 8px 10px; }
+  </style>
+  <div class="wrap">
+    <div class="panel">
+      <div class="row" style="margin-bottom:10px">
+        <div><div class="k">On trial</div><div class="big">stock_code DOT · 2011-08-11</div></div>
+        <span class="pill"><span class="dot"></span>LIVE</span>
+      </div>
+      <div class="meta">
+        <div><div class="k">Observed</div><div class="v">4,681.58</div></div>
+        <div><div class="k">Expected</div><div class="v">271.83</div></div>
+        <div><div class="k">z-score</div><div class="v" style="color:#5b9cff">29.77</div></div>
+      </div>
+    </div>
+    <div class="panel row">
+      <div><div class="k">Hypotheses</div><span class="soft">40 explanations enter, the data decides</span></div>
+      <div class="controls"><input value="40" aria-label="Hypotheses"><button type="button">Run tournament</button></div>
+    </div>
+  </div>
+</template>
+</body>
+</html>

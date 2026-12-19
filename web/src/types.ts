@@ -23,6 +23,7 @@ export type Evidence = {
   expect?: unknown;
   error?: string | null;
   round?: number;
+  latency_ms?: number;
 };
 
 export type Verdict = "survived" | "rejected" | "unknown";
@@ -38,17 +39,19 @@ export type Hypothesis = {
   latency_ms?: number;
 };
 
-export type Usage = {
-  tokens: number;
-  cost: number;
-  reported: boolean;
+export type DonePayload = {
+  id?: string;
+  counts?: Partial<Record<Verdict, number>>;
+  wall_clock_ms?: number;
+  tokens?: { prompt?: number; completion?: number; total?: number } | number;
+  cost_usd?: number;
+  rounds?: number;
+  deduped?: number;
+  early_stopped?: boolean;
+  timed_out?: boolean;
 };
 
-export type TournamentSummary = {
-  id: string;
-  status: string;
-  error?: string | null;
-  started_at?: number;
-  finished_at?: number | null;
-  elapsed_s?: number;
+export type Usage = {
+  tokens: number | null;
+  cost: number | null;
 };

@@ -1,147 +1,259 @@
-import { useEffect, useRef } from "react";
-import type { Hypothesis } from "../types";
-
-function fmtExpect(e: unknown): string {
-  if (e == null) return "";
-  if (typeof e === "string") return e;
-  if (typeof e === "object") {
-    const o = e as Record<string, unknown>;
-    if (o.op != null && o.value != null) return `${o.op} ${o.value}${o.kind ? ` (${o.kind})` : ""}`;
-  }
-  return JSON.stringify(e);
-}
+import { useEffect, useRef, useState } from "react";
+import type { Evidence, Hypothesis, QuerySpec } from "../types";
+import { fmtCell, fmtExpect } from "../format";
+import { evidenceCounts, unknownReason } from "./HypothesisCard";
 
 type Props = {
   h: Hypothesis | null;
   onClose: () => void;
 };
 
+type Pair = { spec: QuerySpec | null; ev: Evidence | null };
+
+function pairsFor(h: Hypothesis): Pair[] {
+  const out: Pair[] = [];
+  const used = new Set<Evidence>();
+  for (const q of h.queries) {
+    const ev = h.evidence.find((e) => !used.has(e) && e.sql === q.sql) ?? null;
+    if (ev) used.add(ev);
+    out.push({ spec: q, ev });
+  }
+  for (const e of h.evidence) {
+    if (!used.has(e)) out.push({ spec: null, ev: e });
+  }
+  return out;
+}
+
+function passLabel(ev: Evidence): { text: string; cls: string } {
+  if (ev.error) return { text: "ERROR", cls: "p-error" };
+  if (ev.passed === true) return { text: "PREDICATE HELD", cls: "p-held" };
+  if (ev.passed === false) return { text: "PREDICATE FALSIFIED", cls: "p-falsified" };
+  return { text: "NO DECISION", cls: "p-none" };
+}
+
 export function DetailDrawer({ h, onClose }: Props) {
+  const [shown, setShown] = useState<Hypothesis | null>(h);
+  const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!h) return;
+    if (h) {
+      if (!shown) restoreRef.current = document.activeElement as HTMLElement | null;
+      setShown(h);
+      setOpen(true);
+    } else if (shown) {
+      setOpen(false);
+      const t = window.setTimeout(() => {
+        setShown(null);
+        restoreRef.current?.focus?.();
+      }, 210);
+      return () => window.clearTimeout(t);
+    }
+  }, [h, shown]);
+
+  useEffect(() => {
+    if (!open) return;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key === "Tab") {
+        const root = closeRef.current?.closest("[role=dialog]");
+        if (!root) return;
+        const items = Array.from(
+          root.querySelectorAll<HTMLElement>('button, [href], input, [tabindex]:not([tabindex="-1"])'),
+        ).filter((el) => !el.hasAttribute("disabled"));
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [h, onClose]);
+  }, [open, onClose]);
 
-  if (!h) return null;
+  if (!shown) return null;
 
-  const evidenceBySql = new Map(h.evidence.map((e) => [e.sql, e]));
-  const specs =
-    h.queries.length > 0
-      ? h.queries
-      : h.evidence.map((e) => ({ sql: e.sql, predicate: e.predicate ?? "", expect: e.expect }));
+  const c = evidenceCounts(shown);
+  const pairs = pairsFor(shown);
+  const verdict = shown.verdict;
 
   return (
-    <div className="drawer-scrim" onClick={onClose}>
+    <div className={open ? "drawer open" : "drawer"} data-open={open}>
+      <div className="scrim" onClick={onClose} aria-hidden="true" />
       <aside
-        className="drawer"
+        className="drawer-panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Hypothesis evidence"
-        onClick={(e) => e.stopPropagation()}
+        aria-labelledby="drawer-title"
+        data-open={open}
       >
         <header className="drawer-head">
-          <div>
-            <span className={`cat-tag cat-${h.category.toLowerCase().replace(/[^a-z]+/g, "-")}`}>{h.category}</span>
-            <h2>{h.statement}</h2>
+          <div className="drawer-kicker">
+            <span className={`cat cat-${shown.category.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
+              {shown.category}
+            </span>
+            {verdict ? (
+              <span className={`stamp s-${verdict}`}>{verdict.toUpperCase()}</span>
+            ) : (
+              <span className="stamp s-flight">
+                <span className="pulse" aria-hidden="true" />
+                IN FLIGHT
+              </span>
+            )}
           </div>
-          <button ref={closeRef} type="button" className="btn ghost drawer-close" onClick={onClose}>
-            Close
+          <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="Close evidence">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
           </button>
         </header>
 
-        <div className="drawer-facts">
-          <div>
-            <span className="fact-label">Verdict</span>
-            <span className={`verdict-badge vb-${h.verdict ?? "unknown"}`}>
-              {(h.verdict ?? "pending").toUpperCase()}
-            </span>
-          </div>
-          <div>
-            <span className="fact-label">Model</span>
-            <span className="fact-val mono">{h.model ?? "not reported"}</span>
-          </div>
-          <div>
-            <span className="fact-label">Latency</span>
-            <span className="fact-val mono">{h.latency_ms != null ? `${Math.round(h.latency_ms)} ms` : "not reported"}</span>
-          </div>
-          <div>
-            <span className="fact-label">ID</span>
-            <span className="fact-val mono">{h.id}</span>
+        <div className="drawer-body">
+          <h2 id="drawer-title" className="drawer-statement">
+            {shown.statement}
+          </h2>
+
+          {verdict === "unknown" && (
+            <div className="callout callout-unknown">
+              <strong>Undecided on the evidence.</strong> {unknownReason(shown)}
+            </div>
+          )}
+          {verdict === "survived" && (
+            <div className="callout callout-survived">
+              <strong>Survived {c.passed} of {c.planned} falsification tests.</strong> Every predicate held on the rows
+              the query returned.
+            </div>
+          )}
+          {verdict === "rejected" && (
+            <div className="callout callout-rejected">
+              <strong>Rejected by query evidence.</strong> {c.failed} of {c.planned} predicates failed on the data.
+            </div>
+          )}
+          {!verdict && (
+            <div className="callout">
+              <strong>Still under test.</strong> {c.ran} of {c.planned || "?"} queries have run.
+            </div>
+          )}
+
+          <dl className="facts">
+            <div>
+              <dt>ID</dt>
+              <dd>{shown.id}</dd>
+            </div>
+            <div>
+              <dt>Model</dt>
+              <dd>{shown.model ?? "auto"}</dd>
+            </div>
+            <div>
+              <dt>Latency</dt>
+              <dd>{shown.latency_ms != null ? `${Math.round(shown.latency_ms).toLocaleString("en")} ms` : "pending"}</dd>
+            </div>
+            <div>
+              <dt>Queries</dt>
+              <dd>
+                {c.ran}/{c.planned || "?"}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="evidence-list">
+            {pairs.length === 0 && (
+              <div className="evidence-empty">No falsification query has been compiled for this hypothesis yet.</div>
+            )}
+            {pairs.map((p, i) => {
+              const sql = p.ev?.sql ?? p.spec?.sql ?? "";
+              const predicate = p.ev?.predicate ?? p.spec?.predicate ?? "";
+              const expect = p.ev?.expect ?? p.spec?.expect;
+              const rows = p.ev?.rows ?? [];
+              const cols = rows.length ? Object.keys(rows[0]) : [];
+              const pl = p.ev ? passLabel(p.ev) : null;
+              return (
+                <section key={i} className="ev-card">
+                  <header className="ev-head">
+                    <span className="ev-title">
+                      Query {i + 1}
+                      {p.ev?.round && p.ev.round > 1 ? <span className="round-chip">round {p.ev.round}</span> : null}
+                    </span>
+                    {pl ? (
+                      <span className={`pred-chip ${pl.cls}`}>{pl.text}</span>
+                    ) : (
+                      <span className="pred-chip p-none">QUEUED</span>
+                    )}
+                  </header>
+
+                  {predicate && (
+                    <div className="ev-predicate">
+                      <span className="ev-label">Predicate</span>
+                      <p>{predicate}</p>
+                    </div>
+                  )}
+
+                  <div className="ev-expect">
+                    <span className="ev-label">If the hypothesis is true, this returns</span>
+                    <code>{fmtExpect(expect)}</code>
+                  </div>
+
+                  {sql && (
+                    <div className="ev-sql">
+                      <span className="ev-label">SQL</span>
+                      <pre>
+                        <code>{sql}</code>
+                      </pre>
+                    </div>
+                  )}
+
+                  {p.ev?.error && (
+                    <div className="ev-error">
+                      <span className="ev-label">Query error</span>
+                      <code>{p.ev.error}</code>
+                    </div>
+                  )}
+
+                  {p.ev && !p.ev.error && (
+                    <div className="ev-rows">
+                      <span className="ev-label">
+                        Returned rows · {rows.length}
+                        {rows.length > 50 ? " (first 50 shown)" : ""}
+                      </span>
+                      {rows.length === 0 ? (
+                        <div className="ev-rows-empty">0 rows</div>
+                      ) : (
+                        <div className="ev-table-wrap">
+                          <table className="ev-table">
+                            <thead>
+                              <tr>
+                                {cols.map((col) => (
+                                  <th key={col}>{col}</th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {rows.slice(0, 50).map((r, ri) => (
+                                <tr key={ri}>
+                                  {cols.map((col) => (
+                                    <td key={col}>{fmtCell(r[col])}</td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
         </div>
-
-        {specs.length === 0 && <p className="drawer-note">No falsification queries attached yet.</p>}
-
-        {specs.map((q, i) => {
-          const ev = evidenceBySql.get(q.sql);
-          const rows = ev?.rows ?? [];
-          const passed = ev?.passed;
-          const cols = rows.length ? Object.keys(rows[0]) : [];
-          return (
-            <section key={i} className="query-block">
-              <div className="query-head">
-                <span className="query-index">
-                  Q{i + 1}
-                  {ev?.round && ev.round > 1 ? ` r${ev.round}` : ""}
-                </span>
-                <span className="predicate">
-                  <span className="predicate-label">If H is true:</span> {q.predicate}
-                  {q.expect != null && <span className="expect"> returns {fmtExpect(q.expect)}</span>}
-                </span>
-                {passed === true && <span className="verdict-badge vb-survived">PASSED</span>}
-                {passed === false && <span className="verdict-badge vb-rejected">FAILED</span>}
-                {passed === undefined && <span className="verdict-badge vb-live">PENDING</span>}
-              </div>
-              <pre className="sql-block">
-                <code>{q.sql}</code>
-              </pre>
-              {ev ? (
-                rows.length ? (
-                  <div className="rows-wrap">
-                    <div className="rows-caption">
-                      {rows.length} row{rows.length === 1 ? "" : "s"} returned
-                    </div>
-                    <div className="rows-scroll">
-                      <table className="rows-table">
-                        <thead>
-                          <tr>
-                            {cols.map((c) => (
-                              <th key={c}>{c}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.slice(0, 50).map((r, ri) => (
-                            <tr key={ri}>
-                              {cols.map((c) => (
-                                <td key={c} className={typeof r[c] === "number" ? "num" : ""}>
-                                  {r[c] == null ? "null" : String(r[c])}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    {rows.length > 50 && <div className="rows-caption">showing first 50 of {rows.length}</div>}
-                  </div>
-                ) : (
-                  <div className="rows-empty">Query returned zero rows.</div>
-                )
-              ) : (
-                <div className="rows-empty">Query not executed yet.</div>
-              )}
-              {ev?.error && <div className="rows-empty rows-error">Query error: {ev.error}</div>}
-            </section>
-          );
-        })}
       </aside>
     </div>
   );

@@ -1,46 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  createTournament,
-  fetchAnomalies,
-  fetchTournament,
-  normalizeHypothesis,
-  streamTournament,
-} from "./api";
-import type { Anomaly, Hypothesis, Verdict } from "./types";
-import { AnomalyChart } from "./components/AnomalyChart";
+import { createTournament, fetchAnomalies, fetchTournament, normalizeHypothesis, streamTournament } from "./api";
+import type { Anomaly, DonePayload, Evidence, Hypothesis, Verdict } from "./types";
+import { AnomalyQueue } from "./components/AnomalyQueue";
 import { DetailDrawer } from "./components/DetailDrawer";
 import { HypothesisCard } from "./components/HypothesisCard";
-import { fmtClock, fmtCost } from "./format";
+import { fmtClock, fmtCost, fmtMoney, fmtTokens } from "./format";
 
 type Phase = "idle" | "running" | "done" | "error";
-
-function extractUsage(p: unknown): { tokens?: number; cost?: number } {
-  if (!p || typeof p !== "object") return {};
-  const o = p as Record<string, unknown>;
-  const u = (o.usage && typeof o.usage === "object" ? o.usage : o) as Record<string, unknown>;
-  let tokens: number | undefined;
-  const direct = u.total_tokens ?? u.tokens;
-  if (typeof direct === "number") tokens = direct;
-  else if (direct && typeof direct === "object") {
-    const d = direct as Record<string, unknown>;
-    if (typeof d.total === "number") tokens = d.total;
-    else tokens = (Number(d.prompt) || 0) + (Number(d.completion) || 0);
-  }
-  else if (typeof u.prompt_tokens === "number" || typeof u.completion_tokens === "number") {
-    tokens = (Number(u.prompt_tokens) || 0) + (Number(u.completion_tokens) || 0);
-  } else if (typeof u.input_tokens === "number" || typeof u.output_tokens === "number") {
-    tokens = (Number(u.input_tokens) || 0) + (Number(u.output_tokens) || 0);
-  }
-  const costRaw = u.cost_usd ?? u.cost ?? u.total_cost ?? u.usd;
-  const cost = typeof costRaw === "number" ? costRaw : undefined;
-  return { tokens, cost };
-}
 
 function withViewTransition(fn: () => void) {
   const doc = document as Document & {
     startViewTransition?: (cb: () => void) => { ready?: Promise<unknown>; finished?: Promise<unknown> } | undefined;
   };
-  if (typeof doc.startViewTransition === "function" && document.visibilityState === "visible") {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce && typeof doc.startViewTransition === "function" && document.visibilityState === "visible") {
     try {
       const t = doc.startViewTransition(fn);
       t?.ready?.catch(() => {});
@@ -53,6 +26,26 @@ function withViewTransition(fn: () => void) {
   fn();
 }
 
+function usageFrom(p: unknown): { tokens: number | null; cost: number | null } {
+  if (!p || typeof p !== "object") return { tokens: null, cost: null };
+  const o = p as Record<string, unknown>;
+  let tokens: number | null = null;
+  const t = o.tokens;
+  if (typeof t === "number") tokens = t;
+  else if (t && typeof t === "object") {
+    const d = t as Record<string, unknown>;
+    if (typeof d.total === "number") tokens = d.total;
+    else if (typeof d.prompt === "number" || typeof d.completion === "number") {
+      tokens = (Number(d.prompt) || 0) + (Number(d.completion) || 0);
+    }
+  } else if (typeof o.total_tokens === "number") {
+    tokens = o.total_tokens;
+  }
+  const c = o.cost_usd ?? o.cost;
+  const cost = typeof c === "number" ? c : null;
+  return { tokens, cost };
+}
+
 function LiveClock({ startedAt, endedAt }: { startedAt: number | null; endedAt: number | null }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -60,9 +53,21 @@ function LiveClock({ startedAt, endedAt }: { startedAt: number | null; endedAt: 
     const t = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(t);
   }, [startedAt, endedAt]);
-  if (startedAt == null) return <span className="clock-value">00:00.0</span>;
+  if (startedAt == null) return <span className="meter-value">00:00.0</span>;
   const endSec = endedAt ?? now / 1000;
-  return <span className="clock-value">{fmtClock(endSec - startedAt)}</span>;
+  return <span className="meter-value">{fmtClock(endSec - startedAt)}</span>;
+}
+
+function mergeEvidence(cur: Evidence[], incoming: Evidence): Evidence[] {
+  const key = (e: Evidence) => `${e.round ?? 1}|${e.sql}`;
+  const k = key(incoming);
+  const idx = cur.findIndex((e) => key(e) === k);
+  if (idx >= 0) {
+    const next = [...cur];
+    next[idx] = { ...next[idx], ...incoming };
+    return next;
+  }
+  return [...cur, incoming];
 }
 
 export default function App() {
@@ -70,24 +75,25 @@ export default function App() {
   const [anomaliesError, setAnomaliesError] = useState<string | null>(null);
   const [loadingAnomalies, setLoadingAnomalies] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
   const [n, setN] = useState(40);
   const [tid, setTid] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [hyps, setHyps] = useState<Record<string, Hypothesis>>({});
   const [order, setOrder] = useState<string[]>([]);
   const [round, setRound] = useState(0);
-  const [tokens, setTokens] = useState(0);
-  const [cost, setCost] = useState(0);
-  const [usageReported, setUsageReported] = useState(false);
+  const [tokens, setTokens] = useState<number | null>(null);
+  const [cost, setCost] = useState<number | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [endedAt, setEndedAt] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [queryEvents, setQueryEvents] = useState(0);
+  const [deduped, setDeduped] = useState(0);
+  const [earlyStopped, setEarlyStopped] = useState(false);
 
-  const usageRef = useRef({ tokens: 0, cost: 0 });
-  const tidRef = useRef<string | null>(null);
   const seenQueries = useRef(new Set<string>());
+  const doneRef = useRef<string | null>(null);
 
   const loadAnomalies = useCallback(async () => {
     setLoadingAnomalies(true);
@@ -95,7 +101,10 @@ export default function App() {
     try {
       const list = await fetchAnomalies();
       setAnomalies(list);
-      setSelectedId((cur) => cur ?? (list.length ? list[0].id : null));
+      setSelectedId((cur) => {
+        if (cur && list.some((a) => a.id === cur)) return cur;
+        return list.length ? [...list].sort((a, b) => b.z - a.z)[0].id : null;
+      });
     } catch (e) {
       setAnomaliesError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -107,18 +116,22 @@ export default function App() {
     void loadAnomalies();
   }, [loadAnomalies]);
 
-  const addUsage = useCallback((p: unknown) => {
-    const { tokens: t, cost: c } = extractUsage(p);
-    if (t == null && c == null) return;
-    setUsageReported(true);
-    if (t != null) {
-      usageRef.current.tokens = Math.max(usageRef.current.tokens, t);
-      setTokens(usageRef.current.tokens);
-    }
-    if (c != null) {
-      usageRef.current.cost = Math.max(usageRef.current.cost, c);
-      setCost(usageRef.current.cost);
-    }
+  // A tournament id in the URL restores the run: the API stream replays its events from the start.
+  useEffect(() => {
+    const saved = new URLSearchParams(window.location.search).get("tournament");
+    if (!saved) return;
+    setPhase("running");
+    setStartedAt(Date.now() / 1000);
+    setTid(saved);
+    void fetchTournament(saved)
+      .then((full) => {
+        if (typeof full.started_at === "number") setStartedAt(full.started_at);
+        if (typeof full.finished_at === "number" && full.status !== "running") setEndedAt(full.finished_at);
+      })
+      .catch((e) => {
+        setRunError(e instanceof Error ? e.message : String(e));
+        setPhase("error");
+      });
   }, []);
 
   const upsertHypothesis = useCallback((h: Hypothesis) => {
@@ -128,11 +141,13 @@ export default function App() {
         setOrder((o) => (o.includes(h.id) ? o : [...o, h.id]));
         return { ...prev, [h.id]: h };
       }
+      let evidence = existing.evidence;
+      for (const ev of h.evidence) evidence = mergeEvidence(evidence, ev);
       const merged: Hypothesis = {
         ...existing,
         ...h,
         queries: h.queries.length ? h.queries : existing.queries,
-        evidence: h.evidence.length ? h.evidence : existing.evidence,
+        evidence,
         verdict: h.verdict ?? existing.verdict,
         latency_ms: h.latency_ms ?? existing.latency_ms,
         model: h.model ?? existing.model,
@@ -141,84 +156,83 @@ export default function App() {
     });
   }, []);
 
-  // Subscribe to the tournament SSE stream whenever tid changes.
   useEffect(() => {
     if (!tid) return;
     let cancelled = false;
     const close = streamTournament(tid, {
       onHypothesis: (h) => {
-        if (!cancelled) upsertHypothesis(h);
+        if (!cancelled) upsertHypothesis({ ...h, verdict: null });
       },
       onQuery: (hid, ev) => {
         if (cancelled) return;
-        const qkey = `${hid}|${ev.sql ?? ""}|${ev.round ?? 1}`;
+        const qkey = `${hid}|${ev.round ?? 1}|${ev.sql ?? ""}`;
         if (!seenQueries.current.has(qkey)) {
           seenQueries.current.add(qkey);
           setQueryEvents((q) => q + 1);
         }
-        addUsage(ev);
-        if (!hid) return;
+        if (!hid || ev.sql == null) return;
+        const sql = ev.sql;
         setHyps((prev) => {
           const cur = prev[hid];
           if (!cur) return prev;
-          const evidence = [...cur.evidence];
-          const idx = evidence.findIndex((e) => e.sql === ev.sql);
-          if (idx >= 0) evidence[idx] = { ...evidence[idx], ...ev } as Hypothesis["evidence"][number];
-          else if (ev.sql != null) evidence.push({ sql: ev.sql, rows: ev.rows ?? [], passed: ev.passed });
-          return { ...prev, [hid]: { ...cur, evidence } };
+          const full: Evidence = {
+            sql,
+            rows: ev.rows ?? [],
+            passed: ev.passed,
+            predicate: ev.predicate,
+            expect: ev.expect,
+            error: ev.error,
+            round: ev.round,
+            latency_ms: ev.latency_ms,
+          };
+          const queries =
+            ev.predicate == null || cur.queries.some((q) => q.sql === sql)
+              ? cur.queries
+              : [...cur.queries, { sql, predicate: ev.predicate, expect: ev.expect }];
+          return { ...prev, [hid]: { ...cur, queries, evidence: mergeEvidence(cur.evidence, full) } };
         });
       },
-      onVerdict: (hid, verdict: Verdict, ev, full) => {
+      onVerdict: (hid, verdict: Verdict, full) => {
         if (cancelled) return;
-        addUsage(ev);
-        if (full) {
-          withViewTransition(() => upsertHypothesis({ ...full, verdict }));
-          return;
-        }
         withViewTransition(() => {
+          if (full) {
+            upsertHypothesis({ ...full, verdict });
+            return;
+          }
+          if (!hid) return;
           setHyps((prev) => {
-            if (!hid) {
-              // no id in payload: can't attribute safely
-              return prev;
-            }
             const cur = prev[hid];
-            if (!cur) {
-              return {
-                ...prev,
-                [hid]: {
-                  id: hid,
-                  category: "uncategorised",
-                  statement: "Hypothesis details arriving",
-                  queries: [],
-                  evidence: ev ? [{ sql: ev.sql ?? "", rows: ev.rows ?? [], passed: ev.passed }] : [],
-                  verdict,
-                },
-              };
-            }
-            const evidence = [...cur.evidence];
-            if (ev && ev.sql != null) {
-              const idx = evidence.findIndex((e) => e.sql === ev.sql);
-              if (idx >= 0) evidence[idx] = { ...evidence[idx], ...ev } as Hypothesis["evidence"][number];
-              else evidence.push({ sql: ev.sql, rows: ev.rows ?? [], passed: ev.passed });
-            }
-            return { ...prev, [hid]: { ...cur, verdict, evidence } };
+            if (!cur) return prev;
+            return { ...prev, [hid]: { ...cur, verdict } };
           });
         });
       },
       onRound: (r) => {
-        if (cancelled) return;
-        setRound(r);
+        if (!cancelled) setRound(r);
       },
-      onDone: (p) => {
-        if (cancelled) return;
-        addUsage(p);
-        setEndedAt(Date.now() / 1000);
+      onDone: (p: DonePayload) => {
+        if (cancelled || doneRef.current === tid) return;
+        doneRef.current = tid;
+        const u = usageFrom(p);
+        if (u.tokens != null) setTokens(u.tokens);
+        if (u.cost != null) setCost(u.cost);
+        if (typeof p.deduped === "number") setDeduped(p.deduped);
+        if (p.early_stopped) setEarlyStopped(true);
+        if (typeof p.wall_clock_ms === "number" && startedAt == null) {
+          setEndedAt(Date.now() / 1000);
+        } else {
+          setEndedAt(Date.now() / 1000);
+        }
         setPhase("done");
         void fetchTournament(tid)
           .then((full) => {
             if (cancelled) return;
             const result = (full.result ?? full) as Record<string, unknown>;
-            addUsage(result);
+            const ru = usageFrom(result);
+            if (ru.tokens != null) setTokens(ru.tokens);
+            if (ru.cost != null) setCost(ru.cost);
+            if (typeof full.started_at === "number") setStartedAt(full.started_at);
+            if (typeof full.finished_at === "number") setEndedAt(full.finished_at);
             const list = (result.hypotheses ?? full.hypotheses) as unknown[] | undefined;
             if (Array.isArray(list)) {
               withViewTransition(() => {
@@ -228,30 +242,26 @@ export default function App() {
                 }
               });
             }
-            if (typeof full.finished_at === "number") setEndedAt(full.finished_at);
-            if (typeof full.started_at === "number") setStartedAt(full.started_at);
           })
           .catch(() => {
-            /* stream already carried the events; full fetch is a reconciliation pass */
+            /* the stream already carried the events */
           });
       },
       onError: (p) => {
         if (cancelled) return;
         const msg = (p as Record<string, unknown>)?.error;
-        if (msg) {
-          setError(String(msg));
-          setPhase("error");
-          setEndedAt(Date.now() / 1000);
-        }
+        setRunError(msg ? String(msg) : "The tournament stream failed.");
+        setPhase("error");
+        setEndedAt((cur) => cur ?? Date.now() / 1000);
       },
     });
     return () => {
       cancelled = true;
       close();
     };
-  }, [tid, addUsage, upsertHypothesis]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tid, upsertHypothesis]);
 
-  // When finished, any hypothesis still without a verdict counts as unknown.
   useEffect(() => {
     if (phase !== "done") return;
     setHyps((prev) => {
@@ -269,26 +279,29 @@ export default function App() {
 
   const run = async () => {
     if (!selectedId || phase === "running") return;
-    setError(null);
+    setRunError(null);
     setHyps({});
     setOrder([]);
     setRound(0);
     setQueryEvents(0);
+    setDeduped(0);
+    setEarlyStopped(false);
     seenQueries.current = new Set();
-    setTokens(0);
-    setCost(0);
-    setUsageReported(false);
-    usageRef.current = { tokens: 0, cost: 0 };
+    doneRef.current = null;
+    setTokens(null);
+    setCost(null);
     setEndedAt(null);
     setOpenId(null);
     setStartedAt(Date.now() / 1000);
     setPhase("running");
+    setTid(null);
+    window.history.replaceState(null, "", window.location.pathname);
     try {
       const { id } = await createTournament(selectedId, n);
-      tidRef.current = id;
+      window.history.replaceState(null, "", `${window.location.pathname}?tournament=${encodeURIComponent(id)}`);
       setTid(id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setRunError(e instanceof Error ? e.message : String(e));
       setPhase("error");
       setEndedAt(Date.now() / 1000);
     }
@@ -296,45 +309,95 @@ export default function App() {
 
   const ordered = useMemo(() => order.map((id) => hyps[id]).filter(Boolean), [order, hyps]);
   const inFlight = ordered.filter((h) => !h.verdict);
-  const columns: { key: Verdict; label: string; sub: string }[] = [
-    { key: "survived", label: "Survived", sub: "predicates held on the data" },
-    { key: "rejected", label: "Rejected", sub: "killed by query evidence" },
-    { key: "unknown", label: "Unknown", sub: "no decisive evidence" },
-  ];
+  const counts = useMemo(
+    () => ({
+      survived: ordered.filter((h) => h.verdict === "survived").length,
+      rejected: ordered.filter((h) => h.verdict === "rejected").length,
+      unknown: ordered.filter((h) => h.verdict === "unknown").length,
+    }),
+    [ordered],
+  );
   const open = openId ? hyps[openId] ?? null : null;
   const selectedAnomaly = anomalies.find((a) => a.id === selectedId) ?? null;
   const total = ordered.length;
-  const counts = {
-    survived: ordered.filter((h) => h.verdict === "survived").length,
-    rejected: ordered.filter((h) => h.verdict === "rejected").length,
-    unknown: ordered.filter((h) => h.verdict === "unknown").length,
-  };
+  const running = phase === "running";
+
   const statusLabel =
     phase === "running"
-      ? round > 0
+      ? round > 1
         ? `ROUND ${round}`
         : "RUNNING"
       : phase === "done"
-        ? "VERDICT COMPLETE"
+        ? "COMPLETE"
         : phase === "error"
           ? "ERROR"
           : "IDLE";
+
+  const lanes: {
+    key: "flight" | Verdict;
+    title: string;
+    sub: string;
+    items: Hypothesis[];
+    empty: string;
+  }[] = [
+    {
+      key: "flight",
+      title: "In flight",
+      sub: "generating and under test",
+      items: inFlight,
+      empty: running ? "Waiting for the next hypothesis" : "Nothing in flight",
+    },
+    {
+      key: "survived",
+      title: "Survived",
+      sub: "predicates held on the data",
+      items: ordered.filter((h) => h.verdict === "survived"),
+      empty:
+        phase === "done"
+          ? "No hypothesis survived: every predicate was falsified by the data."
+          : "None yet",
+    },
+    {
+      key: "rejected",
+      title: "Rejected",
+      sub: "killed by query evidence",
+      items: ordered.filter((h) => h.verdict === "rejected"),
+      empty: phase === "done" ? "No hypothesis was rejected." : "None yet",
+    },
+    {
+      key: "unknown",
+      title: "Unknown",
+      sub: "no decisive evidence",
+      items: ordered.filter((h) => h.verdict === "unknown"),
+      empty:
+        phase === "done"
+          ? "Every hypothesis was decided on evidence."
+          : "Undecided hypotheses land here with their reason",
+    },
+  ];
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" className="brand-mark">
-            <path d="M3 13h6l3-8 4 16 3-8h4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="brand-mark">
+            <path
+              d="M1.5 10h4l2.2-6 4 12 2.3-6h4.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           <span className="wordmark">RealityFork</span>
           <span className="tagline">explanations die on evidence</span>
         </div>
-        <div className="meters">
+        <div className="meters" role="status" aria-live="off">
           <div className="meter">
             <span className="meter-label">Status</span>
-            <span className={`status-chip st-${phase}`}>
-              {phase === "running" && <span className="live-dot" />}
+            <span className={`status st-${phase}`}>
+              {running && <span className="pulse" aria-hidden="true" />}
               {statusLabel}
             </span>
           </div>
@@ -344,46 +407,74 @@ export default function App() {
           </div>
           <div className="meter">
             <span className="meter-label">Tokens</span>
-            <span className="clock-value">{usageReported ? tokens.toLocaleString("en") : "not reported"}</span>
+            <span className="meter-value">{tokens == null ? "pending" : fmtTokens(tokens)}</span>
           </div>
           <div className="meter">
             <span className="meter-label">Cost</span>
-            <span className="clock-value">{usageReported ? fmtCost(cost) : "$0.00"}</span>
+            <span className="meter-value">{cost == null ? "pending" : fmtCost(cost)}</span>
           </div>
         </div>
       </header>
 
       <main className="shell">
-        <section className="panel anomaly-panel">
+        <section className="panel anomaly-panel" aria-labelledby="queue-title">
           <div className="panel-head">
             <div>
-              <h1 className="panel-title">Anomaly field</h1>
+              <h1 id="queue-title" className="panel-title">
+                Anomaly queue
+              </h1>
               <p className="panel-sub">
-                Same-weekday z-score across {anomalies.length ? new Set(anomalies.map((a) => a.dimension)).size : 0} dimensions.
-                Choose the drop to put on trial.
+                Same-weekday z-score over {anomalies.length ? new Set(anomalies.map((a) => a.dimension)).size : 0}{" "}
+                dimensions. Pick the anomaly to put on trial.
               </p>
             </div>
             <div className="run-controls">
               <label className="n-field">
-                <span>Hypotheses</span>
+                <span className="meter-label">Hypotheses</span>
                 <input
                   type="number"
                   min={1}
                   max={200}
                   value={n}
-                  onChange={(e) => setN(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
-                  disabled={phase === "running"}
+                  onChange={(e) => setN(Math.max(1, Math.min(200, Math.round(Number(e.target.value)) || 1)))}
+                  disabled={running}
+                  aria-label="Number of hypotheses"
                 />
               </label>
-              <button type="button" className="btn primary" onClick={run} disabled={!selectedId || phase === "running"}>
-                {phase === "running" ? "Running tournament" : "Run tournament"}
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => void run()}
+                disabled={!selectedId || running || !!anomaliesError}
+              >
+                {running ? "Running tournament" : "Run tournament"}
               </button>
             </div>
           </div>
 
-          {loadingAnomalies && <div className="chart-empty">Detecting anomalies from DuckDB.</div>}
-          {anomaliesError && (
-            <div className="error-box">
+          {runError && (
+            <div className="alert" role="alert">
+              <div>
+                <strong>Tournament failed.</strong> {runError}
+              </div>
+              {!running && selectedId && (
+                <button type="button" className="btn ghost" onClick={() => void run()}>
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
+
+          {loadingAnomalies && (
+            <div className="queue-skeleton" aria-hidden="true">
+              <div className="sk sk-bar" />
+              <div className="sk sk-chart" />
+              <div className="sk sk-trial" />
+            </div>
+          )}
+
+          {!loadingAnomalies && anomaliesError && (
+            <div className="alert" role="alert">
               <div>
                 <strong>API unreachable.</strong> {anomaliesError}
               </div>
@@ -392,109 +483,140 @@ export default function App() {
               </button>
             </div>
           )}
-          {!loadingAnomalies && !anomaliesError && (
-            <AnomalyChart anomalies={anomalies} selectedId={selectedId} onSelect={setSelectedId} />
+
+          {!loadingAnomalies && !anomaliesError && anomalies.length === 0 && (
+            <div className="alert">
+              <div>
+                <strong>No anomalies detected.</strong> The detector returned nothing for this dataset. Check the data
+                lane output and retry.
+              </div>
+              <button type="button" className="btn ghost" onClick={() => void loadAnomalies()}>
+                Retry
+              </button>
+            </div>
+          )}
+
+          {!loadingAnomalies && !anomaliesError && anomalies.length > 0 && (
+            <AnomalyQueue anomalies={anomalies} selectedId={selectedId} onSelect={setSelectedId} />
           )}
 
           {selectedAnomaly && (
-            <div className="trial-strip">
-              <span className="trial-label">On trial</span>
+            <div className="trial">
+              <span className="trial-k">On trial</span>
               <span className="trial-main">
-                {selectedAnomaly.metric} drop for <strong>{selectedAnomaly.dimension} {selectedAnomaly.value}</strong> on{" "}
-                <strong>{selectedAnomaly.date}</strong>
+                {selectedAnomaly.metric} anomaly · <strong>{selectedAnomaly.dimension}</strong>{" "}
+                <strong>{selectedAnomaly.value}</strong> on <strong>{selectedAnomaly.date}</strong>
               </span>
-              <span className="trial-z">z {selectedAnomaly.z.toFixed(2)}</span>
-            </div>
-          )}
-          {error && (
-            <div className="error-box">
-              <div>
-                <strong>Tournament error.</strong> {error}
-              </div>
+              <span className="trial-nums">
+                <span>
+                  observed <b>{fmtMoney(selectedAnomaly.observed)}</b>
+                </span>
+                <span>
+                  expected <b>{fmtMoney(selectedAnomaly.expected)}</b>
+                </span>
+                <span className="trial-z">z {selectedAnomaly.z.toFixed(2)}</span>
+              </span>
             </div>
           )}
         </section>
 
-        <section className="board">
-          <div className="board-summary">
-            <div className="sum-item">
-              <span className="sum-num">{total}</span>
-              <span className="sum-label">hypotheses</span>
+        <section className="board" aria-labelledby="board-title">
+          <div className="board-head">
+            <div className="board-title-row">
+              <h2 id="board-title" className="panel-title">
+                Tournament
+              </h2>
+              {round > 1 && <span className="round-chip">Round {round}: follow-up queries</span>}
+              {deduped > 0 && <span className="meta-chip">{deduped} near-duplicates dropped</span>}
+              {earlyStopped && <span className="meta-chip">early stop: survivor discriminated</span>}
             </div>
-            <div className="sum-item sum-survived">
-              <span className="sum-num">{counts.survived}</span>
-              <span className="sum-label">survived</span>
-            </div>
-            <div className="sum-item sum-rejected">
-              <span className="sum-num">{counts.rejected}</span>
-              <span className="sum-label">rejected</span>
-            </div>
-            <div className="sum-item sum-unknown">
-              <span className="sum-num">{counts.unknown}</span>
-              <span className="sum-label">unknown</span>
-            </div>
-            <div className="sum-item">
-              <span className="sum-num">{inFlight.length}</span>
-              <span className="sum-label">in flight</span>
-            </div>
-            <div className="sum-item">
-              <span className="sum-num">{queryEvents}</span>
-              <span className="sum-label">queries run</span>
+            <div className="summary">
+              <div className="sum">
+                <span className="sum-n">{total}</span>
+                <span className="sum-l">hypotheses</span>
+              </div>
+              <div className="sum s-survived">
+                <span className="sum-n">{counts.survived}</span>
+                <span className="sum-l">survived</span>
+              </div>
+              <div className="sum s-rejected">
+                <span className="sum-n">{counts.rejected}</span>
+                <span className="sum-l">rejected</span>
+              </div>
+              <div className="sum s-unknown">
+                <span className="sum-n">{counts.unknown}</span>
+                <span className="sum-l">unknown</span>
+              </div>
+              <div className="sum s-flight">
+                <span className="sum-n">{inFlight.length}</span>
+                <span className="sum-l">in flight</span>
+              </div>
+              <div className="sum">
+                <span className="sum-n">{queryEvents}</span>
+                <span className="sum-l">queries run</span>
+              </div>
             </div>
           </div>
 
           {phase === "idle" && total === 0 && (
             <div className="board-empty">
-              <div className="board-empty-title">Nothing on the docket yet.</div>
-              <div className="board-empty-sub">
-                Pick an anomaly above and run the tournament. Forty explanations enter, each one gets falsification SQL, and the data decides.
-              </div>
+              <h3>Nothing on trial yet.</h3>
+              <p>
+                Pick an anomaly above and run the tournament. {n} explanations enter at once, each gets falsification
+                SQL, and the data decides what survives.
+              </p>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => void run()}
+                disabled={!selectedId || !!anomaliesError}
+              >
+                Run tournament
+              </button>
             </div>
           )}
 
-          {(phase === "running" || total > 0) && (
-            <>
-              <div className="inflight">
-                <div className="inflight-head">
-                  <span className="inflight-title">In flight</span>
-                  <span className="inflight-count">{inFlight.length} generating or under test</span>
-                  {round > 1 && <span className="round-chip">Round {round}: follow-up queries</span>}
-                </div>
-                <div className="inflight-row">
-                  {inFlight.length === 0 ? (
-                    <div className="inflight-empty">
-                      {phase === "running" ? "Waiting for the next hypothesis" : "All hypotheses have verdicts"}
-                    </div>
-                  ) : (
-                    inFlight.map((h) => <HypothesisCard key={h.id} h={h} onOpen={setOpenId} compact />)
-                  )}
-                </div>
-              </div>
+          {phase === "error" && total === 0 && (
+            <div className="board-empty">
+              <h3>The tournament did not finish.</h3>
+              <p>{runError ?? "The API returned an error before any hypothesis arrived."}</p>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => void run()}
+                disabled={!selectedId || running}
+              >
+                Retry tournament
+              </button>
+            </div>
+          )}
 
-              <div className="columns">
-                {columns.map((col) => {
-                  const items = ordered.filter((h) => h.verdict === col.key);
-                  return (
-                    <div key={col.key} className={`column col-${col.key}`}>
-                      <div className="col-head">
-                        <div>
-                          <span className="col-title">{col.label}</span>
-                          <span className="col-sub">{col.sub}</span>
-                        </div>
-                        <span className="col-count">{items.length}</span>
+          {(phase !== "idle" || total > 0) && !(phase === "error" && total === 0) && (
+            <div className="lanes">
+              {lanes.map((lane) => (
+                <div key={lane.key} className={`lane lane-${lane.key}`}>
+                  <div className="lane-head">
+                    <div>
+                      <div className="lane-title">
+                        {lane.key === "flight" && running && <span className="pulse" aria-hidden="true" />}
+                        {lane.title}
                       </div>
-                      <div className="col-body">
-                        {items.length === 0 ? (
-                          <div className="col-empty">none yet</div>
-                        ) : (
-                          items.map((h) => <HypothesisCard key={h.id} h={h} onOpen={setOpenId} />)
-                        )}
-                      </div>
+                      <div className="lane-sub">{lane.sub}</div>
                     </div>
-                  );
-                })}
-              </div>
-            </>
+                    <span className="lane-count">{lane.items.length}</span>
+                  </div>
+                  <div className="lane-body">
+                    {lane.items.length === 0 ? (
+                      <div className={`lane-empty${lane.key === "survived" && phase === "done" ? " lane-empty-strong" : ""}`}>
+                        {lane.empty}
+                      </div>
+                    ) : (
+                      lane.items.map((h) => <HypothesisCard key={h.id} h={h} onOpen={setOpenId} />)
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </section>
       </main>
