@@ -15,6 +15,7 @@ from typing import Any
 from .common import (
     MODEL,
     connect_db,
+    enrich_incidents,
     incident_to_anomaly,
     load_incidents,
     result_hypotheses,
@@ -117,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
         ids = set(args.only.split(","))
         incidents = [i for i in incidents if str(i.get("id")) in ids]
     con = connect_db(args.db)
+    incidents = enrich_incidents(con, incidents)
     results = []
     try:
         for inc in incidents:

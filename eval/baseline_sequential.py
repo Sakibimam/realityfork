@@ -24,6 +24,7 @@ from .common import (
     FIREWORKS_BASE_URL,
     MODEL,
     connect_db,
+    enrich_incidents,
     incident_to_anomaly,
     is_true_cause,
     load_incidents,
@@ -280,6 +281,7 @@ def main(argv: list[str] | None = None) -> int:
         ids = set(args.only.split(","))
         incidents = [i for i in incidents if str(i.get("id")) in ids]
     con = connect_db(args.db)
+    incidents = enrich_incidents(con, incidents)
     results = []
     try:
         for inc in incidents:
