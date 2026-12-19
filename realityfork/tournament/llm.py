@@ -117,7 +117,7 @@ async def chat_json(
             model=MODEL,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             temperature=temperature,
-            max_tokens=max_tokens if extra_body else max_tokens * (1 + attempt),
+            max_tokens=max_tokens if extra_body else min(max_tokens * (1 + attempt), 6000),
             **kwargs,
         )
         usage.add(usage_from_response(resp))

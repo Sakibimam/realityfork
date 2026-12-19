@@ -379,16 +379,25 @@ def verdict_timing(incident: dict[str, Any], items: list[dict[str, Any]]) -> dic
 
 def summarize_results(results: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(results)
-    scores = [r.get("score") or {} for r in results]
+    cause_rows = [r for r in results if r.get("expected_outcome", "cause") != "abstain"]
+    abstain_rows = [r for r in results if r.get("expected_outcome") == "abstain"]
+    scores = [r.get("score") or {} for r in cause_rows]
     survived = sum(1 for s in scores if s.get("true_cause_survived"))
     decoys = [s["decoys_rejected_pct"] for s in scores if s.get("decoys_rejected_pct") is not None]
     unknown = [s["unknown_pct"] for s in scores if s.get("unknown_pct") is not None]
     wall = sum(float(r.get("wall_clock_s") or 0) for r in results)
+    abstained = sum(
+        1 for r in abstain_rows
+        if (r.get("timing") or {}).get("abstained", (r.get("score") or {}).get("survived", 1) == 0)
+    )
     return {
         "incidents": n,
-        "hypotheses_total": sum(int(s.get("n_hypotheses") or 0) for s in scores),
+        "cause_incidents": len(cause_rows),
+        "abstain_incidents": len(abstain_rows),
+        "abstained": abstained,
+        "hypotheses_total": sum(int((r.get("score") or {}).get("n_hypotheses") or 0) for r in results),
         "true_cause_survived": survived,
-        "true_cause_survived_pct": round(100.0 * survived / n, 1) if n else 0.0,
+        "true_cause_survived_pct": round(100.0 * survived / len(cause_rows), 1) if cause_rows else 0.0,
         "decoys_rejected_pct_mean": round(sum(decoys) / len(decoys), 1) if decoys else None,
         "unknown_pct_mean": round(sum(unknown) / len(unknown), 1) if unknown else None,
         "wall_clock_s_total": round(wall, 3),

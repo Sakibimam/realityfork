@@ -1,0 +1,95 @@
+{
+  "shared_wall_budget_s": 30.0,
+  "configured_model_route": "auto",
+  "totals": {
+    "sequential": {
+      "in_budget_survival": 1,
+      "cause_cases": 1,
+      "abstained": 0,
+      "no_cause_controls": 1,
+      "overruns": 0,
+      "unknown_outcomes": 0,
+      "false_survivors": 1,
+      "tokens": 8039,
+      "cost_usd": 0.010471
+    },
+    "tournament": {
+      "in_budget_survival": 1,
+      "cause_cases": 1,
+      "abstained": 1,
+      "no_cause_controls": 1,
+      "overruns": 1,
+      "unknown_outcomes": 0,
+      "false_survivors": 15,
+      "tokens": 219239,
+      "cost_usd": 0.248758
+    }
+  },
+  "both_found_in_budget": 1,
+  "faster_among_both_found": {
+    "sequential": 1,
+    "tournament": 0
+  },
+  "pairs": [
+    {
+      "incident": "abstain_absent_country",
+      "expected": "abstain",
+      "sequential": {
+        "outcome": "did_not_abstain",
+        "first_planted_survivor_s": null,
+        "run_wall_s": 6.868,
+        "over_budget": false,
+        "false_survivors": 1,
+        "tokens": 5924,
+        "cost_usd": 0.007815,
+        "effective_models": {
+          "deepseek-v4p1-flash-1214-ultrafast": 2
+        }
+      },
+      "tournament": {
+        "outcome": "abstained",
+        "first_planted_survivor_s": null,
+        "run_wall_s": 0.014,
+        "over_budget": false,
+        "false_survivors": 0,
+        "tokens": 0,
+        "cost_usd": 0.0,
+        "effective_models": {}
+      }
+    },
+    {
+      "incident": "duplicate_ingestion",
+      "expected": "cause",
+      "sequential": {
+        "outcome": "in_budget_survival",
+        "first_planted_survivor_s": 2.715,
+        "run_wall_s": 2.715,
+        "over_budget": false,
+        "false_survivors": 0,
+        "tokens": 2115,
+        "cost_usd": 0.002656,
+        "effective_models": {
+          "deepseek-v4p1-flash-1214-ultrafast": 1
+        }
+      },
+      "tournament": {
+        "outcome": "in_budget_survival",
+        "first_planted_survivor_s": 7.832,
+        "run_wall_s": 30.004,
+        "over_budget": true,
+        "false_survivors": 15,
+        "tokens": 219239,
+        "cost_usd": 0.248758,
+        "effective_models": {
+          "deepseek-v4p1-flash-1214-ultrafast": 67
+        }
+      }
+    }
+  ],
+  "limits": [
+    "Survival is not a confirmed diagnosis or independently checked SQL.",
+    "Budget is shared wall time, not matched tokens, dollars, candidate sets or effective models.",
+    "Paired speed excludes misses; read alongside coverage, control outcomes, and cost.",
+    "Null in usage is unknown, not free. Reported run wall times may exceed nominal budget."
+  ]
+}

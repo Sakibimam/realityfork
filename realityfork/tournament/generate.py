@@ -234,13 +234,14 @@ async def generate_hypotheses_stream(
         "Never repeat an explanation in different words. Reply with JSON only."
     )
 
-    async def one(cat: str, count: int, batch_idx: int) -> tuple[str, list[str], Usage]:
+    async def one(cat: str, count: int, batch_idx: int, extra: str = "") -> tuple[str, list[str], Usage]:
         hint = hints[cat]
         if terse:
             user = (
                 f"{brief}\n\n{schema}\n\n"
                 f"Category: {cat}. Angles: {hint}.\n"
                 f"Generate exactly {count} distinct one-sentence hypotheses (<= 22 words each) naming the mechanism and scope.\n"
+                f"{extra}\n"
                 f'Compact JSON only: {{"hypotheses":[{{"statement":"..."}}]}}'
             )
             max_tokens = 100 + 100 * count
@@ -251,6 +252,7 @@ async def generate_hypotheses_stream(
                 f"Category: {cat}.\nAngles to consider: {hint}.\n"
                 f"Generate exactly {count} distinct hypotheses in this category that could explain the anomaly. "
                 "Each statement must be one concrete sentence naming the mechanism and the scope (dimension value / date / product).\n"
+                f"{extra}\n"
                 'Reply as JSON: {"hypotheses": [{"statement": "..."}]}'
             )
             max_tokens = 6000
@@ -284,12 +286,34 @@ async def generate_hypotheses_stream(
             return await one(cat, count, idx)
 
     tasks = [asyncio.create_task(guarded(cat, count, idx)) for idx, (cat, count) in enumerate(plan)]
+    produced = 0
+    seen: list[str] = []
     try:
         for fut in asyncio.as_completed(tasks):
             cat, stmts, u = await fut
             if stmts:
+                produced += len(stmts)
+                seen.extend(stmts)
                 yield cat, stmts, u
     finally:
         for t in tasks:
             if not t.done():
                 t.cancel()
+    # Top up if rate limits or truncated replies lost some batches.
+    attempts = 0
+    while produced < n and attempts < 6:
+        attempts += 1
+        need = min(4, n - produced)
+        cat = "data quality"
+        extra = "Do not repeat any of these statements:\n" + "\n".join(f"- {x}" for x in seen) if seen else ""
+        try:
+            _, stmts, u = await one(cat, need, 0, extra=extra)
+        except Exception:  # noqa: BLE001
+            await asyncio.sleep(1.0)
+            continue
+        if not stmts:
+            await asyncio.sleep(1.0)
+            continue
+        seen.extend(stmts)
+        produced += len(stmts)
+        yield cat, stmts, u

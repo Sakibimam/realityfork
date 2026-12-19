@@ -18,6 +18,8 @@ _SYSTEM = (
     "Queries must read ONLY the table sales (no other tables, no file functions, no DDL/DML, no semicolons). "
     "Write dialect-correct DuckDB SQL: invoice_date is TIMESTAMP, compare dates with DATE 'YYYY-MM-DD' or invoice_date::DATE, "
     "revenue = quantity * price, negative quantity means returns. "
+    "Sales data naturally contains some repeated identical line items inside an invoice and negative-quantity returns, "
+    "so prefer ratio or inequality thresholds with margin over exact equality or universal claims about every row. "
     "Reply with JSON only."
 )
 
