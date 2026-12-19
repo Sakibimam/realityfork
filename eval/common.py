@@ -265,6 +265,8 @@ def connect_db(path: str | Path | None = None):
     import duckdb
 
     p = Path(path) if path else find_injected_db()
+    if not p.is_absolute() and not p.exists():
+        p = ROOT / p
     if not p.exists():
         raise FileNotFoundError(f"duckdb database not found: {p}")
     return duckdb.connect(str(p), read_only=True)
@@ -330,6 +332,48 @@ def score_hypotheses(incident: dict[str, Any], hypotheses: list[Any]) -> dict[st
             }
             for h in hypotheses
         ],
+    }
+
+
+def is_abstain_incident(incident: dict[str, Any]) -> bool:
+    return str(incident.get("expected_outcome", "")) == "abstain" or str(incident.get("kind", "")) == "unknown_absent_country"
+
+
+def verdict_timing(incident: dict[str, Any], items: list[dict[str, Any]]) -> dict[str, Any]:
+    """Timing/accuracy metrics from verdicts ordered by completion time.
+
+    items: [{time_s, statement, verdict}, ...] in completion order.
+    """
+    first_verdict = items[0]["time_s"] if items else None
+    first_falsification = next((i["time_s"] for i in items if i["verdict"] == "rejected"), None)
+    first_useful = next((i["time_s"] for i in items if i["verdict"] == "survived"), None)
+    first_true = next(
+        (i["time_s"] for i in items if i["verdict"] == "survived" and is_true_cause(incident, i["statement"])),
+        None,
+    )
+    survivors = [i for i in items if i["verdict"] == "survived"]
+    true_survivors = [i for i in survivors if is_true_cause(incident, i["statement"])]
+    false_survivors = len(survivors) - len(true_survivors)
+    correct_rank = None
+    if true_survivors:
+        first_true_item = true_survivors[0]
+        correct_rank = next(idx + 1 for idx, i in enumerate(survivors) if i is first_true_item)
+    abstain = is_abstain_incident(incident)
+    return {
+        "hypotheses_tested": len(items),
+        "falsified": sum(1 for i in items if i["verdict"] == "rejected"),
+        "survived": len(survivors),
+        "unknown": sum(1 for i in items if i["verdict"] == "unknown"),
+        "unknown_pct": round(100.0 * sum(1 for i in items if i["verdict"] == "unknown") / len(items), 1) if items else None,
+        "false_survivors": false_survivors,
+        "true_cause_survived": bool(true_survivors),
+        "correct_cause_rank": correct_rank,
+        "time_to_first_verdict_s": first_verdict,
+        "time_to_first_falsification_s": first_falsification,
+        "time_to_first_useful_verdict_s": first_useful,
+        "time_to_first_true_cause_survivor_s": first_true,
+        "expected_outcome": "abstain" if abstain else "cause",
+        "abstained": (len(survivors) == 0) if abstain else None,
     }
 
 

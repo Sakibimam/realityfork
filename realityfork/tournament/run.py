@@ -4,13 +4,13 @@ import asyncio
 import inspect
 import time
 import uuid
-from typing import Any, Awaitable, Callable
+from typing import Any, Callable
 
 import duckdb
 
-from .compile import compile_all, normalize_queries
+from .compile import compile_hypothesis, normalize_queries
 from .execute import QueryError, UnsafeSQL, execute_query, open_readonly, validate_sql
-from .generate import anomaly_brief, anomaly_dict, dedupe_hypotheses, generate_hypotheses, schema_summary
+from .generate import anomaly_brief, anomaly_dict, generate_hypotheses_stream, schema_summary
 from .llm import Usage, chat_json, get_client
 from .models import Hypothesis, TournamentResult
 from .verdict import decide_verdict, evaluate_expect
@@ -41,17 +41,22 @@ async def _run_one_query(con: duckdb.DuckDBPyConnection, sql: str) -> tuple[list
         return [], str(e)
 
 
-async def _execute_evidence(
+async def _execute_queries(
     ro_con: duckdb.DuckDBPyConnection,
     hypothesis: Hypothesis,
     round_no: int,
     on_event: EventCb,
+    query_sem: asyncio.Semaphore,
 ) -> None:
-    for q in hypothesis.queries:
-        if q.get("_round", 1) != round_no:
-            continue
-        t0 = time.perf_counter()
-        rows, error = await _run_one_query(ro_con, q["sql"])
+    """Run this round's queries for one hypothesis concurrently (bounded by query_sem)."""
+    qs = [q for q in hypothesis.queries if q.get("_round", 1) == round_no]
+    if not qs:
+        return
+
+    async def one(q: dict[str, Any]) -> dict[str, Any]:
+        async with query_sem:
+            t0 = time.perf_counter()
+            rows, error = await _run_one_query(ro_con, q["sql"])
         passed = None if error else evaluate_expect(q.get("expect"), rows)
         evidence = {
             "sql": q["sql"],
@@ -63,35 +68,11 @@ async def _execute_evidence(
             "round": round_no,
             "latency_ms": int((time.perf_counter() - t0) * 1000),
         }
-        hypothesis.evidence.append(evidence)
-        await _emit(
-            on_event,
-            "query",
-            {
-                "hypothesis_id": hypothesis.id,
-                "round": round_no,
-                **evidence,
-            },
-        )
+        await _emit(on_event, "query", {"hypothesis_id": hypothesis.id, "round": round_no, **evidence})
+        return evidence
 
-
-def _query_signature(h: Hypothesis) -> frozenset[str]:
-    return frozenset(" ".join(q["sql"].lower().split()) for q in h.queries)
-
-
-def _dedupe_compiled(hs: list[Hypothesis]) -> tuple[list[Hypothesis], int]:
-    kept: list[Hypothesis] = []
-    seen: list[frozenset[str]] = []
-    dropped = 0
-    for h in hs:
-        sig = _query_signature(h)
-        if sig and any(sig == s for s in seen):
-            dropped += 1
-            continue
-        kept.append(h)
-        if sig:
-            seen.append(sig)
-    return kept, dropped
+    evidence = await asyncio.gather(*(one(q) for q in qs))
+    hypothesis.evidence.extend(evidence)
 
 
 async def _round2(
@@ -102,6 +83,7 @@ async def _round2(
     on_event: EventCb,
     usage: Usage,
     concurrency: int,
+    query_sem: asyncio.Semaphore,
 ) -> int:
     """Generate and execute discriminating follow-up queries for the survivors. Returns number of queries run."""
     client = get_client()
@@ -112,7 +94,7 @@ async def _round2(
             f"{e.get('predicate', '')} -> {'passed' if e.get('passed') else ('failed' if e.get('passed') is False else 'error')}"
             for e in h.evidence
         )
-        lines.append(f'- id={h.id} | {h.statement} | round-1 evidence: {ev}')
+        lines.append(f"- id={h.id} | {h.statement} | round-1 evidence: {ev}")
     prompt = (
         f"{an}\n\n{schema}\n\n"
         "These hypotheses survived round 1:\n" + "\n".join(lines) + "\n\n"
@@ -163,7 +145,7 @@ async def _round2(
 
     async def run_h(h: Hypothesis) -> None:
         async with sem:
-            await _execute_evidence(ro_con, h, 2, on_event)
+            await _execute_queries(ro_con, h, 2, on_event, query_sem)
             h.verdict = decide_verdict(h.evidence)
             await _emit(on_event, "verdict", {"hypothesis": h.to_dict()})
 
@@ -176,65 +158,201 @@ async def run_tournament(
     anomaly: Any,
     n: int = 40,
     on_event: EventCb = None,
+    *,
+    deadline_s: float | None = None,
+    terse: bool = False,
+    early_stop: bool = False,
+    compile_concurrency: int = 8,
+    query_concurrency: int = 16,
+    batches_per_category: int = 2,
+    min_decided_for_early_stop: int = 12,
 ) -> TournamentResult:
-    """Run the full hypothesis tournament against `con` (DuckDB connection with table `sales`)."""
+    """Run the hypothesis tournament against `con` (DuckDB connection with table `sales`).
+
+    Streams: each generated batch starts compiling immediately; each compiled
+    hypothesis runs its queries concurrently. Bounded by compile/query semaphores.
+    Optional wall-clock deadline and early stop once a single survivor is
+    discriminated (at least `min_decided_for_early_stop` hypotheses decided).
+    """
     t_start = time.perf_counter()
+    deadline = t_start + deadline_s if deadline_s else None
     tid = uuid.uuid4().hex[:12]
     an = anomaly_dict(anomaly)
     schema = schema_summary(con)
     ro_con, should_close = open_readonly(con)
     usage = Usage()
+    # Data sufficiency guard: if the anomaly's dimension value has no rows at all
+    # in the table, no query can test any cause. Abstain instead of inventing one.
+    dim = str(an.get("dimension") or "")
+    val = an.get("value")
+    if dim in {"country", "stock_code", "description", "customer_id", "invoice"} and val is not None:
+        try:
+            n_rows = con.execute(
+                f"SELECT COUNT(*) FROM sales WHERE CAST({dim} AS VARCHAR) = ?", [str(val)]
+            ).fetchone()[0]
+        except Exception:  # noqa: BLE001
+            n_rows = None
+        if n_rows == 0:
+            reason = f"dimension value {dim}={val!r} has zero rows in sales; the data needed to decide is absent"
+            result = TournamentResult(
+                id=tid,
+                anomaly=an,
+                hypotheses=[],
+                tokens={"prompt": 0, "completion": 0, "total": 0},
+                cost_usd=0.0,
+                wall_clock_ms=int((time.perf_counter() - t_start) * 1000),
+                rounds=0,
+                deduped=0,
+                abstained=True,
+                abstain_reason=reason,
+            )
+            await _emit(
+                on_event,
+                "done",
+                {
+                    "id": tid,
+                    "counts": result.counts(),
+                    "wall_clock_ms": result.wall_clock_ms,
+                    "tokens": result.tokens,
+                    "cost_usd": result.cost_usd,
+                    "rounds": 0,
+                    "deduped": 0,
+                    "abstained": True,
+                    "abstain_reason": reason,
+                },
+            )
+            if should_close:
+                try:
+                    ro_con.close()
+                except Exception:  # noqa: BLE001
+                    pass
+            return result
     deduped = 0
-    try:
-        raw, u = await generate_hypotheses(anomaly, schema, n=n)
-        usage.add(u)
-        unique, deduped = dedupe_hypotheses(raw)
+    hypotheses: list[Hypothesis] = []
+    seen_statements: list[str] = []
+    compile_sem = asyncio.Semaphore(compile_concurrency)
+    query_sem = asyncio.Semaphore(query_concurrency)
+    stop = asyncio.Event()
+    lock = asyncio.Lock()
+    state = {"decided": 0, "survivors": 0, "untested": 0, "seq": 0}
+    workers: set[asyncio.Task] = set()
 
-        hypotheses: list[Hypothesis] = []
-        for i, item in enumerate(unique):
-            h = Hypothesis(id=f"h{i + 1:02d}", category=item["category"], statement=item["statement"])
+    def expired() -> bool:
+        return deadline is not None and time.perf_counter() >= deadline
+
+    async def process_hypothesis(cat: str, statement: str, seq: int) -> None:
+        h = Hypothesis(id=f"h{seq:02d}", category=cat, statement=statement)
+        async with lock:
             hypotheses.append(h)
-
-        t_compile = time.perf_counter()
-        compiled, u = await compile_all(
-            [{"category": h.category, "statement": h.statement} for h in hypotheses],
-            anomaly,
-            schema,
-        )
-        usage.add(u)
-
-        for h, (queries, _) in zip(hypotheses, compiled):
+        await _emit(on_event, "hypothesis", {"hypothesis": h.to_dict()})
+        if stop.is_set() or expired():
+            async with lock:
+                state["untested"] += 1
+            return
+        try:
+            queries, u = await compile_hypothesis(
+                client, {"category": cat, "statement": statement}, anomaly, schema, compile_sem, terse=terse
+            )
+            usage.add(u)
             for q in queries:
                 q["_round"] = 1
             h.queries = queries
-
-        hypotheses, dropped = _dedupe_compiled(hypotheses)
-        deduped += dropped
-        for h in hypotheses:
-            await _emit(on_event, "hypothesis", {"hypothesis": h.to_dict()})
-
-        sem = asyncio.Semaphore(10)
-
-        async def run_h(h: Hypothesis) -> None:
-            async with sem:
-                await _execute_evidence(ro_con, h, 1, on_event)
-                h.verdict = decide_verdict(h.evidence)
-                h.latency_ms = int((time.perf_counter() - t_compile) * 1000)
+            if not queries:
+                h.verdict = "unknown"
+                async with lock:
+                    state["decided"] += 1
                 await _emit(on_event, "verdict", {"hypothesis": h.to_dict()})
+                return
+            await _execute_queries(ro_con, h, 1, on_event, query_sem)
+            h.verdict = decide_verdict(h.evidence)
+            h.latency_ms = int((time.perf_counter() - t_start) * 1000)
+            async with lock:
+                state["decided"] += 1
+                if h.verdict == "survived":
+                    state["survivors"] += 1
+                if (
+                    early_stop
+                    and state["survivors"] == 1
+                    and state["decided"] >= min_decided_for_early_stop
+                ):
+                    stop.set()
+            await _emit(on_event, "verdict", {"hypothesis": h.to_dict()})
+        except asyncio.CancelledError:
+            async with lock:
+                state["untested"] += 1
+            raise
 
-        await asyncio.gather(*(run_h(h) for h in hypotheses))
+    async def producer() -> None:
+        from .generate import dedupe_hypotheses
 
-        rounds = 1
+        raw_all: list[dict[str, Any]] = []
+        try:
+            async for cat, stmts, u in generate_hypotheses_stream(
+                anomaly, schema, n=n, terse=terse_flag, batches_per_category=batches_per_category
+            ):
+                usage.add(u)
+                if stop.is_set() or expired():
+                    break
+                for s in stmts:
+                    if stop.is_set() or expired():
+                        break
+                    item = {"category": cat, "statement": s}
+                    kept, dropped = dedupe_hypotheses(raw_all + [item])
+                    if dropped:
+                        deduped += 1
+                        continue
+                    raw_all.append(item)
+                    state["seq"] += 1
+                    task = asyncio.create_task(process_hypothesis(cat, s, state["seq"]))
+                    workers.add(task)
+                    task.add_done_callback(workers.discard)
+        except asyncio.CancelledError:
+            raise
+        finally:
+            pass
+
+    terse_flag = terse
+    client = get_client()
+    rounds = 1
+    early_stopped = False
+    timed_out = False
+    try:
+        prod = asyncio.create_task(producer())
+        while True:
+            pending = [t for t in workers if not t.done()]
+            if prod.done() and not pending:
+                break
+            if stop.is_set():
+                break
+            if expired():
+                timed_out = True
+                break
+            timeout = 0.05
+            if deadline is not None:
+                timeout = max(0.01, min(timeout, deadline - time.perf_counter()))
+            await asyncio.wait([prod] + pending, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+        early_stopped = stop.is_set()
+        # Cancel whatever is still running (deadline or early stop).
+        for t in list(workers) + [prod]:
+            if not t.done():
+                t.cancel()
+        await asyncio.gather(prod, *list(workers), return_exceptions=True)
         survivors = [h for h in hypotheses if h.verdict == "survived"]
-        if survivors and len(hypotheses) > 1:
+        if (
+            not terse
+            and not early_stopped
+            and not timed_out
+            and survivors
+            and len(hypotheses) > 1
+            and not expired()
+        ):
             rounds = 2
             await _emit(
                 on_event,
                 "round",
                 {"round": 2, "survivors": [h.id for h in survivors], "count": len(survivors)},
             )
-            await _round2(survivors, anomaly, schema, ro_con, on_event, usage, 8)
-            survivors = [h for h in hypotheses if h.verdict == "survived"]
+            await _round2(survivors, anomaly, schema, ro_con, on_event, usage, 8, query_sem)
 
         result = TournamentResult(
             id=tid,
@@ -245,6 +363,8 @@ async def run_tournament(
             wall_clock_ms=int((time.perf_counter() - t_start) * 1000),
             rounds=rounds,
             deduped=deduped,
+            early_stopped=early_stopped,
+            timed_out=timed_out,
         )
         await _emit(
             on_event,
@@ -257,6 +377,8 @@ async def run_tournament(
                 "cost_usd": result.cost_usd,
                 "rounds": rounds,
                 "deduped": deduped,
+                "early_stopped": early_stopped,
+                "timed_out": timed_out,
             },
         )
         return result

@@ -45,9 +45,26 @@ def _clean_sql(sql: str) -> str:
     return s.strip().rstrip(";").strip()
 
 
-def compile_prompt(hypothesis: dict[str, Any], anomaly: Any, schema: str, error: str | None = None) -> str:
+def compile_prompt(hypothesis: dict[str, Any], anomaly: Any, schema: str, error: str | None = None,
+                   terse: bool = False) -> str:
     brief = anomaly_brief(anomaly_dict(anomaly))
     fix = f"\nPrevious attempt failed validation: {error}. Fix it.\n" if error else ""
+    if terse:
+        return (
+            f"{brief}\n\n{schema}\n\n"
+            f"Hypothesis ({hypothesis.get('category')}): {hypothesis.get('statement')}\n\n"
+            "Write exactly ONE falsification query: a single SELECT/WITH reading only sales.\n"
+            "Rules: (1) Each query must test the mechanism's distinctive signature against a CONTROL group/window, not restate the anomaly. "
+            "BAD: SUM(revenue) on the anomaly day >= 40000 (already known). "
+            "GOOD for seasonality/promotion/price: compare the anomaly day/SKU/country against the same weekday in other weeks, other SKUs or other countries, "
+            "and require the mechanism's signature (e.g. only this SKU group jumped, or price rose >= 20% vs before). "
+            "(2) If H is false, the query must FAIL its expectation. (3) Prefer one scalar number from one row.\n"
+            '- "sql": the query.\n'
+            '- "predicate": "If H is true, this query returns ...".\n'
+            '- "expect": {"kind": "scalar", "op": ">=" | "<=" | ">" | "<" | "==" | "!=", "value": number}.\n'
+            'Compact JSON only: {"queries":[{"sql":"...","predicate":"...","expect":{...}}]}'
+            f"{fix}"
+        )
     return (
         f"{brief}\n\n{schema}\n\n"
         f"Hypothesis (category: {hypothesis.get('category')}): {hypothesis.get('statement')}\n\n"
@@ -64,7 +81,7 @@ def compile_prompt(hypothesis: dict[str, Any], anomaly: Any, schema: str, error:
     )
 
 
-def normalize_queries(raw: Any) -> list[dict[str, Any]]:
+def normalize_queries(raw: Any, max_queries: int = 3) -> list[dict[str, Any]]:
     if isinstance(raw, dict):
         raw = raw.get("queries")
     if not isinstance(raw, list):
@@ -83,7 +100,7 @@ def normalize_queries(raw: Any) -> list[dict[str, Any]]:
             continue
         seen.add(sql.lower())
         out.append({"sql": sql, "predicate": pred, "expect": expect})
-        if len(out) == 3:
+        if len(out) == max_queries:
             break
     return out
 
@@ -94,21 +111,24 @@ async def compile_hypothesis(
     anomaly: Any,
     schema: str,
     sem: asyncio.Semaphore,
+    terse: bool = False,
 ) -> tuple[list[dict[str, Any]], Usage]:
     usage = Usage()
     error: str | None = None
+    max_queries = 1 if terse else 3
+    max_tokens = 3000 if terse else 5000
     for attempt in range(2):
-        prompt = compile_prompt(hypothesis, anomaly, schema, error)
+        prompt = compile_prompt(hypothesis, anomaly, schema, error, terse=terse)
         async with sem:
             try:
-                data, u = await chat_json(client, _SYSTEM, prompt, temperature=0.15, max_tokens=5000)
+                data, u = await chat_json(client, _SYSTEM, prompt, temperature=0.15, max_tokens=max_tokens)
             except Exception as e:  # noqa: BLE001
                 if attempt == 0:
                     error = f"model call failed: {e}"
                     continue
                 return [], usage
         usage.add(u)
-        queries = normalize_queries(data)
+        queries = normalize_queries(data, max_queries=max_queries)
         if not queries:
             error = "reply had no valid query with sql, predicate and expect"
             continue

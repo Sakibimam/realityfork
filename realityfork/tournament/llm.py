@@ -105,15 +105,20 @@ async def chat_json(
     user: str,
     temperature: float = 0.4,
     max_tokens: int = 6000,
+    extra_body: dict[str, Any] | None = None,
 ) -> tuple[Any, Usage]:
     usage = Usage()
     last_err: Exception | None = None
     for attempt in range(3):
+        kwargs: dict[str, Any] = {}
+        if extra_body:
+            kwargs["extra_body"] = extra_body
         resp = await client.chat.completions.create(
             model=MODEL,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             temperature=temperature,
-            max_tokens=max_tokens * (1 + attempt),
+            max_tokens=max_tokens if extra_body else max_tokens * (1 + attempt),
+            **kwargs,
         )
         usage.add(usage_from_response(resp))
         text = (resp.choices[0].message.content or "").strip()

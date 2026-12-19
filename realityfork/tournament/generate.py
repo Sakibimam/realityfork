@@ -198,3 +198,98 @@ async def generate_hypotheses(
             raw.append({"category": cat, "statement": s})
 
     return raw[: max(n, len(raw))], usage
+
+
+async def generate_hypotheses_stream(
+    anomaly: Any,
+    schema: str,
+    n: int = 40,
+    terse: bool = False,
+    batches_per_category: int = 2,
+):
+    """Yield (category, statements, Usage) batches as each concurrent call finishes.
+
+    Splitting each category into smaller batches lets compilation start as soon as
+    the first batch lands instead of waiting for every category. Terse mode caps
+    completion tokens per hypothesis for fixed-time races.
+    """
+    client = get_client()
+    an = anomaly_dict(anomaly)
+    brief = anomaly_brief(an)
+    hints = dict(CATEGORIES)
+    batches_per_category = max(1, int(batches_per_category))
+    per_cat = max(1, n // len(CATEGORIES))
+    remainder = n - per_cat * len(CATEGORIES)
+    per_cat_counts = [per_cat + (1 if i < remainder else 0) for i in range(len(CATEGORIES))]
+    plan: list[tuple[str, int]] = []
+    for (cat, _), total in zip(CATEGORIES, per_cat_counts):
+        b = min(batches_per_category, total)
+        base, rem = divmod(total, b)
+        for j in range(b):
+            plan.append((cat, base + (1 if j < rem else 0)))
+
+    system = (
+        "You are a rigorous data analyst generating competing explanations for a metric anomaly. "
+        "Each explanation must be specific, testable against the sales table with SQL, and distinct from the others. "
+        "Never repeat an explanation in different words. Reply with JSON only."
+    )
+
+    async def one(cat: str, count: int, batch_idx: int) -> tuple[str, list[str], Usage]:
+        hint = hints[cat]
+        if terse:
+            user = (
+                f"{brief}\n\n{schema}\n\n"
+                f"Category: {cat}. Angles: {hint}.\n"
+                f"Generate exactly {count} distinct one-sentence hypotheses (<= 22 words each) naming the mechanism and scope.\n"
+                f'Compact JSON only: {{"hypotheses":[{{"statement":"..."}}]}}'
+            )
+            max_tokens = 100 + 100 * count
+            temperature = 0.8
+        else:
+            user = (
+                f"{brief}\n\n{schema}\n\n"
+                f"Category: {cat}.\nAngles to consider: {hint}.\n"
+                f"Generate exactly {count} distinct hypotheses in this category that could explain the anomaly. "
+                "Each statement must be one concrete sentence naming the mechanism and the scope (dimension value / date / product).\n"
+                'Reply as JSON: {"hypotheses": [{"statement": "..."}]}'
+            )
+            max_tokens = 6000
+            temperature = 0.8
+        usage = Usage()
+        for attempt in range(2):
+            try:
+                data, u = await chat_json(
+                    client, system, user, temperature=temperature, max_tokens=max_tokens,
+                    extra_body={"reasoning_effort": "none"} if terse else None,
+                )
+                usage.add(u)
+                arr = data.get("hypotheses") if isinstance(data, dict) else data
+                stmts = []
+                if isinstance(arr, list):
+                    for it in arr:
+                        st = it.get("statement") if isinstance(it, dict) else it
+                        if isinstance(st, str) and st.strip():
+                            stmts.append(st.strip())
+                if stmts:
+                    return cat, stmts[:count], usage
+            except Exception:  # noqa: BLE001
+                if attempt == 1:
+                    return cat, [], usage
+        return cat, [], usage
+
+    gen_sem = asyncio.Semaphore(4)
+
+    async def guarded(cat: str, count: int, idx: int) -> tuple[str, list[str], Usage]:
+        async with gen_sem:
+            return await one(cat, count, idx)
+
+    tasks = [asyncio.create_task(guarded(cat, count, idx)) for idx, (cat, count) in enumerate(plan)]
+    try:
+        for fut in asyncio.as_completed(tasks):
+            cat, stmts, u = await fut
+            if stmts:
+                yield cat, stmts, u
+    finally:
+        for t in tasks:
+            if not t.done():
+                t.cancel()

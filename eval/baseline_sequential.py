@@ -31,6 +31,7 @@ from .common import (
     match_score,
     score_hypotheses,
     summarize_results,
+    verdict_timing,
     write_json,
 )
 from .meter import LLMUsageMeter
@@ -52,67 +53,45 @@ Return ONLY JSON:
  "expect": {"op": "==|!=|>|>=|<|<=", "value": <number>}}
 `expect` is the value the query returns when the hypothesis is TRUE."""
 
-_FORBIDDEN = re.compile(
-    r"\b(insert|update|delete|drop|create|alter|copy|attach|detach|pragma|install|load|"
-    r"call|export|import|replace|truncate|grant|revoke|merge|execute|prepare)\b",
-    re.I,
-)
+from realityfork.tournament.execute import QueryError, UnsafeSQL, execute_query, validate_sql
+
+
+TERSE_SYSTEM_PROMPT = """You are a data analyst investigating a sales anomaly in a DuckDB table.
+
+Table sales: invoice, stock_code, description, quantity, invoice_date (TIMESTAMP), price, customer_id, country, revenue = quantity * price. One row per invoice line.
+
+Propose exactly ONE new hypothesis that could explain the anomaly, and ONE falsifying SQL query.
+The query must test the hypothesis's distinctive mechanism against a control group/window and must FAIL its expectation when the hypothesis is false.
+Do NOT merely restate the anomaly (e.g. SUM(revenue) on the anomaly day >= observed is not a test).
+The query is a single read-only SELECT/WITH over sales only.
+Return ONLY compact JSON:
+{"category":"data quality|pipeline|definitional|business|seasonality","statement":"<one sentence>","sql":"<SELECT>","predicate":"<if H is true, this query returns ...>","expect":{"op":"==|!=|>|>=|<|<=","value":<number>}}"""
 
 
 def check_sql(sql: str) -> str | None:
-    s = (sql or "").strip()
-    if not s:
-        return "empty sql"
-    body = s.rstrip(";").strip()
-    if ";" in body:
-        return "multiple statements"
-    if not re.match(r"^(select|with)\b", body, re.I):
-        return "not a SELECT"
-    if _FORBIDDEN.search(body):
-        return "forbidden keyword"
-    if re.search(r"\bfrom\s+(?!\s*\()([a-z_][a-z0-9_\.\"]*)", body, re.I):
-        for m in re.finditer(r"\b(?:from|join)\s+([a-z_][a-z0-9_\.\"]*)", body, re.I):
-            tbl = m.group(1).strip('"').split(".")[-1].lower()
-            if tbl not in {"sales"}:
-                return f"table not allowed: {tbl}"
+    """Same SELECT-only, table-allowlist guard the tournament uses. Returns error or None."""
+    try:
+        validate_sql(sql)
+    except UnsafeSQL as e:
+        return str(e)
     return None
 
 
 def run_sql(con: Any, sql: str, timeout: float = 5.0, limit: int = 200) -> dict[str, Any]:
-    err = check_sql(sql)
-    if err:
-        return {"sql": sql, "rows": [], "error": err}
-    q = sql.rstrip().strip(";")
-    if not re.search(r"\blimit\b", q, re.I):
-        q = f"SELECT * FROM ({q}) AS _rf_sub LIMIT {limit}"
-    cur = con.cursor()
-
-    def _exec() -> list[list[Any]]:
-        return [list(r) for r in cur.execute(q).fetchall()]
-
-    from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout
-
-    pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(_exec)
+    """Validate and run one read-only query, returning rows as dicts."""
     try:
-        rows = fut.result(timeout=timeout)
-    except FutTimeout:
-        try:
-            cur.interrupt()
-        except Exception:
-            pass
-        return {"sql": q, "rows": [], "error": f"timeout after {timeout}s"}
-    except Exception as exc:
-        return {"sql": q, "rows": [], "error": f"{type(exc).__name__}: {exc}"}
-    finally:
-        pool.shutdown(wait=False)
-    return {"sql": q, "rows": rows[:limit], "error": None}
+        rows = execute_query(con, sql, row_cap=limit, timeout_s=timeout)
+    except (UnsafeSQL, QueryError) as e:
+        return {"sql": sql, "rows": [], "error": str(e)}
+    return {"sql": sql, "rows": rows, "error": None}
 
 
-def _scalar(rows: list[list[Any]]) -> float | None:
+def _scalar(rows: list[Any]) -> float | None:
     if not rows:
         return None
-    for cell in rows[0]:
+    first = rows[0]
+    cells = first.values() if isinstance(first, dict) else first
+    for cell in cells:
         if isinstance(cell, bool):
             return float(cell)
         if isinstance(cell, (int, float)):
@@ -188,39 +167,78 @@ def _parse_json(text: str) -> dict[str, Any] | None:
 
 
 async def run_sequential(con: Any, incident: dict[str, Any], n: int = 40,
-                         on_step: Any = None) -> dict[str, Any]:
-    client = AsyncOpenAI(base_url=FIREWORKS_BASE_URL, api_key=os.environ["NEXUS_KEY"])
+                         on_step: Any = None, budget_s: float | None = None,
+                         terse: bool = False) -> dict[str, Any]:
+    """One hypothesis at a time until the first survivor, n hypotheses, or the time budget."""
+    client = AsyncOpenAI(base_url=FIREWORKS_BASE_URL, api_key=os.environ["NEXUS_KEY"], max_retries=2, timeout=60.0)
     anomaly = incident_to_anomaly(incident)
     history: list[dict[str, Any]] = []
     tested: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
     started = time.perf_counter()
     stopped_reason = "budget_exhausted"
+    first_falsification_s: float | None = None
+    first_survivor_s: float | None = None
+    first_true_cause_survivor_s: float | None = None
     with LLMUsageMeter() as meter:
         for i in range(n):
+            remaining = None if budget_s is None else budget_s - (time.perf_counter() - started)
+            if remaining is not None and remaining <= 0.5:
+                stopped_reason = "time_budget"
+                break
             context = (
                 f"Anomaly: {json.dumps(anomaly, default=str)}\n"
                 f"Hypotheses already tested (do not repeat them):\n"
                 + (json.dumps(history, default=str) if history else "none")
             )
-            try:
-                resp = await client.chat.completions.create(
-                    model=MODEL,
-                    messages=[
-                        {"role": "system", "content": SYSTEM_PROMPT},
-                        {"role": "user", "content": context},
-                    ],
-                    temperature=0.7,
-                    max_tokens=1200,
-                )
-                content = resp.choices[0].message.content or ""
-                hyp = _parse_json(content)
-            except Exception as exc:
-                history.append({"step": i + 1, "error": f"{type(exc).__name__}: {exc}"})
-                continue
+            resp = None
+            hyp = None
+            content = ""
+            err_msg: str | None = None
+            for attempt in range(2):
+                rem = None if budget_s is None else budget_s - (time.perf_counter() - started)
+                if rem is not None and rem <= 0.5:
+                    stopped_reason = "time_budget"
+                    break
+                try:
+                    kwargs: dict[str, Any] = {}
+                    if rem is not None:
+                        kwargs["timeout"] = max(1.0, rem)
+                    resp = await client.chat.completions.create(
+                        model=MODEL,
+                        messages=[
+                            {"role": "system", "content": TERSE_SYSTEM_PROMPT if terse else SYSTEM_PROMPT},
+                            {"role": "user", "content": context},
+                        ],
+                        temperature=0.7,
+                        max_tokens=3000 if terse else 2400,
+                        **kwargs,
+                    )
+                    content = resp.choices[0].message.content or ""
+                    hyp = _parse_json(content)
+                    if hyp and hyp.get("statement"):
+                        break
+                    err_msg = "unparseable model output"
+                except Exception as exc:  # noqa: BLE001
+                    err_msg = f"{type(exc).__name__}: {exc}"
+                    if "timeout" in err_msg.lower() or "timed out" in err_msg.lower():
+                        stopped_reason = "time_budget"
+                        break
+            if stopped_reason == "time_budget" and (hyp is None or not hyp.get("statement")):
+                if err_msg:
+                    errors.append({"step": i + 1, "error": err_msg, "time_s": round(time.perf_counter() - started, 3)})
+                break
             if not hyp or not hyp.get("statement"):
-                history.append({"step": i + 1, "error": "unparseable model output", "raw": content[:300]})
+                errors.append({
+                    "step": i + 1,
+                    "error": err_msg or "unparseable model output",
+                    "raw": content[:200],
+                    "time_s": round(time.perf_counter() - started, 3),
+                })
                 continue
             verdict = evaluate_hypothesis(con, hyp)
+            elapsed = round(time.perf_counter() - started, 3)
+            is_true = is_true_cause(incident, str(hyp.get("statement")))
             item = {
                 "step": i + 1,
                 "category": hyp.get("category"),
@@ -230,11 +248,18 @@ async def run_sequential(con: Any, incident: dict[str, Any], n: int = 40,
                 "expect": hyp.get("expect"),
                 "verdict": verdict["verdict"],
                 "evidence": verdict["evidence"],
-                "model": getattr(resp, "model", None),
-                "is_true_cause": is_true_cause(incident, str(hyp.get("statement"))),
+                "model": getattr(resp, "model", None) if resp is not None else None,
+                "is_true_cause": is_true,
                 "match_score": round(match_score(incident, str(hyp.get("statement"))), 3),
+                "time_s": elapsed,
             }
             tested.append(item)
+            if item["verdict"] == "rejected" and first_falsification_s is None:
+                first_falsification_s = elapsed
+            if item["verdict"] == "survived" and first_survivor_s is None:
+                first_survivor_s = elapsed
+            if item["verdict"] == "survived" and is_true and first_true_cause_survivor_s is None:
+                first_true_cause_survivor_s = elapsed
             history.append({
                 "statement": item["statement"],
                 "category": item["category"],
@@ -251,15 +276,29 @@ async def run_sequential(con: Any, incident: dict[str, Any], n: int = 40,
     score = score_hypotheses(incident, tested)
     surviving = [t for t in tested if t["verdict"] == "survived"]
     conclusion = surviving[0]["statement"] if surviving else None
+    true_surviving = [t for t in tested if t["verdict"] == "survived" and t["is_true_cause"]]
+    timing = verdict_timing(
+        incident,
+        [{"time_s": t["time_s"], "statement": t["statement"], "verdict": t["verdict"]} for t in tested],
+    )
+    try:
+        await client.close()
+    except Exception:  # noqa: BLE001
+        pass
     return {
         "incident_id": incident.get("id"),
         "incident_kind": incident.get("kind"),
         "ground_truth_hypothesis": incident.get("ground_truth_hypothesis"),
         "conclusion": conclusion,
         "conclusion_is_true_cause": bool(surviving and surviving[0]["is_true_cause"]),
-        "true_cause_survived": bool(surviving and surviving[0]["is_true_cause"]),
+        "true_cause_survived": bool(true_surviving),
         "stopped_reason": stopped_reason,
+        "budget_s": budget_s,
         "hypotheses_tested": len(tested),
+        "errors": errors,
+        "time_to_first_survivor_s": first_survivor_s,
+        "timing": timing,
+        **timing,
         "max_hypotheses": n,
         "wall_clock_s": wall,
         **usage,
@@ -275,31 +314,38 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--n", type=int, default=40)
     ap.add_argument("--only", default=None, help="comma-separated incident ids")
     ap.add_argument("--out", default="eval/results/sequential.json")
+    ap.add_argument("--budget", type=float, default=None, help="wall-clock budget per incident in seconds")
+    ap.add_argument("--terse", action="store_true", help="compact prompt, reasoning model, strict token cap")
     args = ap.parse_args(argv)
 
     incidents = load_incidents(args.incidents)
     if args.only:
         ids = set(args.only.split(","))
         incidents = [i for i in incidents if str(i.get("id")) in ids]
-    con = connect_db(args.db)
-    incidents = enrich_incidents(con, incidents)
     results = []
-    try:
-        for inc in incidents:
+    for raw in incidents:
+        inc = dict(raw)
+        db = inc.get("db") or args.db
+        con = connect_db(db)
+        try:
+            inc = enrich_incidents(con, [inc])[0]
             print(f"[sequential] incident {inc.get('id')} ({inc.get('kind')}) ...", flush=True)
-            r = asyncio.run(run_sequential(con, inc, n=args.n))
-            print(
-                f"  -> true_survived={r['true_cause_survived']} tested={r['hypotheses_tested']} "
-                f"wall={r['wall_clock_s']}s tokens={r['total_tokens']} cost={r['cost_usd']}",
-                flush=True,
-            )
-            results.append(r)
-    finally:
-        con.close()
+            r = asyncio.run(run_sequential(con, inc, n=args.n, budget_s=args.budget, terse=args.terse))
+        finally:
+            con.close()
+        r["db"] = str(db or "")
+        print(
+            f"  -> true_survived={r['true_cause_survived']} tested={r['hypotheses_tested']} "
+            f"wall={r['wall_clock_s']}s tokens={r['total_tokens']} cost={r['cost_usd']}",
+            flush=True,
+        )
+        results.append(r)
     out = {
         "method": "sequential_one_hypothesis_at_a_time",
         "model": MODEL,
         "n_max_hypotheses": args.n,
+        "budget_s": args.budget,
+        "terse": bool(args.terse),
         "db": str(args.db or ""),
         "incidents": results,
         "summary": summarize_results(results),

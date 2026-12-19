@@ -30,6 +30,10 @@ class TournamentResult:
     rounds: int = 1
     model: str = "auto"
     deduped: int = 0
+    early_stopped: bool = False
+    timed_out: bool = False
+    abstained: bool = False
+    abstain_reason: str | None = None
 
     def counts(self) -> dict[str, int]:
         out = {"survived": 0, "rejected": 0, "unknown": 0}
