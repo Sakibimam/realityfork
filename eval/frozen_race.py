@@ -101,6 +101,13 @@ async def freeze(args: argparse.Namespace) -> int:
                 "preflight_abstain": False,
                 "preflight_reason": None,
                 "anomaly": an,
+                "metric": inc.get("metric"),
+                "dimension": inc.get("dimension"),
+                "value": inc.get("value"),
+                "start": inc.get("start"),
+                "end": inc.get("end"),
+                "params": inc.get("params"),
+                "description": inc.get("description"),
                 "ground_truth_hypothesis": inc.get("ground_truth_hypothesis"),
                 "candidates": candidates,
                 "generation": {
@@ -427,6 +434,71 @@ def summarize_results(rows: list[dict[str, Any]], arms: list[int]) -> dict[str, 
     return out
 
 
+def render_report(data: dict[str, Any]) -> str:
+    rows = data["incidents"]
+    arms = data["arms"]
+    lines = [
+        "# Frozen-candidate race report",
+        "",
+        f"Source: `{data.get('candidates_file')}` (frozen candidates), results model `{data.get('model')}`, "
+        f"token cap {data.get('token_cap')}, dollar cap {data.get('dollar_cap')} per incident per arm.",
+        "",
+        "## Per incident (false survivors and false clearances first)",
+        "",
+        "| Incident | Arm | Incomplete | False survivors | False clearances | Miss | Recall | Abstain correct | First SQL-supported correct conclusion (s) | Total wall (s) | Tokens | Cost (USD) |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    def fmt(v: Any) -> str:
+        if v is None:
+            return "n/a"
+        if isinstance(v, bool):
+            return "yes" if v else "no"
+        return str(v)
+    for r in rows:
+        lines.append(
+            "| {inc} | {arm} | {inc_ok} | {fs} | {fc} | {miss} | {recall} | {abstain} | {first} | {wall} | {tok} | {cost} |".format(
+                inc=r["incident_id"],
+                arm=r["arm"],
+                inc_ok=fmt(r["incomplete"]),
+                fs=r["false_survivors"],
+                fc=r["false_clearances"],
+                miss=fmt(r["miss"]),
+                recall=fmt(r["recall"]),
+                abstain=fmt(r["abstain_correct"]),
+                first=fmt(r["time_to_first_sql_supported_correct_conclusion_s"]),
+                wall=fmt(r["wall_clock_s"]),
+                tok=r["tokens"],
+                cost=r["cost_usd"],
+            )
+        )
+    lines += [
+        "",
+        "## Per arm summary",
+        "",
+        "| Arm | Incidents | Incomplete | False survivors | False clearances | Misses | Cause recall % | Abstain correct | First SQL-supported correct conclusion mean (s) | Max (s) | Wall total (s) | Tokens | Cost (USD) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for c in arms:
+        s = data["summary"][f"c{c}"]
+        lines.append(
+            f"| c{c} | {s['incidents']} | {s['incomplete_incidents']} | {s['false_survivors_total']} | "
+            f"{s['false_clearances_total']} | {s['misses']} | {fmt(s['cause_recall_pct'])} | "
+            f"{s['abstain_correct']}/{s['abstain_total']} | {fmt(s['time_to_first_sql_supported_conclusion_mean_s'])} | "
+            f"{fmt(s['time_to_first_sql_supported_conclusion_max_s'])} | {s['wall_clock_s_total']} | "
+            f"{s['tokens_total']} | {s['cost_usd_total']} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def report(args: argparse.Namespace) -> int:
+    data = json.loads(Path(args.results).read_text())
+    text = render_report(data)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(text)
+    print(f"wrote {args.out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -442,9 +514,14 @@ def main(argv: list[str] | None = None) -> int:
     rn.add_argument("--dollar-cap", type=float, default=0.10)
     rn.add_argument("--only", default=None)
     rn.add_argument("--out", default="eval/results/frozen/race_frozen.json")
+    rp = sub.add_parser("report")
+    rp.add_argument("--results", default="eval/results/frozen/race_frozen.json")
+    rp.add_argument("--out", default="eval/results/frozen/report.md")
     args = ap.parse_args(argv)
     if args.cmd == "freeze":
         return asyncio.run(freeze(args))
+    if args.cmd == "report":
+        return report(args)
     return asyncio.run(run(args))
 
 
