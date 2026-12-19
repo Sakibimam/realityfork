@@ -1,0 +1,2054 @@
+{
+  "method": "sequential_one_hypothesis_at_a_time",
+  "model": "auto",
+  "n_max_hypotheses": 40,
+  "budget_s": null,
+  "terse": false,
+  "db": "",
+  "incidents": [
+    {
+      "incident_id": "duplicate_ingestion",
+      "incident_kind": "duplicate_ingestion",
+      "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-25 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-25.",
+      "conclusion": "The duplicate ingestion on 2011-03-25 preserved line attributes but assigned new invoice numbers, so exact invoice-line duplicates are absent while repeated (stock_code, quantity, price, customer_id, country) signatures account for more than half of that day\u2019s UK revenue.",
+      "conclusion_is_true_cause": true,
+      "true_cause_survived": true,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 9,
+      "errors": [
+        {
+          "step": 8,
+          "error": "unparseable model output",
+          "raw": "",
+          "time_s": 29.223
+        },
+        {
+          "step": 9,
+          "error": "unparseable model output",
+          "raw": "",
+          "time_s": 35.716
+        },
+        {
+          "step": 11,
+          "error": "unparseable model output",
+          "raw": "",
+          "time_s": 48.173
+        }
+      ],
+      "time_to_first_survivor_s": 50.938,
+      "timing": {
+        "hypotheses_tested": 9,
+        "falsified": 8,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 0,
+        "true_cause_survived": true,
+        "correct_cause_rank": 1,
+        "time_to_first_verdict_s": 1.814,
+        "time_to_first_falsification_s": 1.814,
+        "time_to_first_useful_verdict_s": 50.938,
+        "time_to_first_true_cause_survivor_s": 50.938,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 8,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 0,
+      "correct_cause_rank": 1,
+      "time_to_first_verdict_s": 1.814,
+      "time_to_first_falsification_s": 1.814,
+      "time_to_first_useful_verdict_s": 50.938,
+      "time_to_first_true_cause_survivor_s": 50.938,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 50.938,
+      "llm_calls": 18,
+      "prompt_tokens": 13798,
+      "completion_tokens": 36503,
+      "total_tokens": 50301,
+      "cost_usd": 0.056288,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 18
+      },
+      "score": {
+        "n_hypotheses": 9,
+        "true_cause_generated": true,
+        "true_cause_survived": true,
+        "true_cause_statements": [
+          "The 2011-03-25 rows were loaded twice, so every invoice line for that date appears exactly twice in sales, leaving 1386 surplus rows beyond the distinct line count.",
+          "The duplicate ingestion on 2011-03-25 is confined to United Kingdom rows, so exact duplicate invoice lines occur within the UK subset and account for the revenue spike while non-UK rows are not duplicated.",
+          "The 2011-03-25 United Kingdom revenue spike is concentrated in a small number of high-value invoice lines\u2014the top 1% of UK lines for that day account for more than half of that day\u2019s UK revenue\u2014consistent with a few bulk/wholesale orders rather than duplicate ingestion.",
+          "The 2011-03-25 United Kingdom revenue spike is driven by a single invoice whose revenue accounts for more than half of that day's UK revenue, consistent with a bulk/wholesale order rather than duplicate ingestion.",
+          "The duplicate ingestion on 2011-03-25 preserved line attributes but assigned new invoice numbers, so exact invoice-line duplicates are absent while repeated (stock_code, quantity, price, customer_id, country) signatures account for more than half of that day\u2019s UK revenue."
+        ],
+        "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-25 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-25.",
+        "best_match_score": 0.5,
+        "best_match_statement": "The duplicate ingestion on 2011-03-25 preserved line attributes but assigned new invoice numbers, so exact invoice-line duplicates are absent while repeated (stock_code, quantity, price, customer_id, country) signatures account for more than half of that day\u2019s UK revenue.",
+        "decoys_total": 4,
+        "decoys_rejected": 4,
+        "decoys_rejected_pct": 100.0,
+        "survived": 1,
+        "rejected": 8,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "The 2011-03-25 rows were loaded twice, so every invoice line for that date appears exactly twice in sales, leaving 1386 surplus rows beyond the distinct line count.",
+            "category": "pipeline",
+            "verdict": "rejected",
+            "is_true_cause": true,
+            "match_score": 0.462
+          },
+          {
+            "statement": "The duplicate ingestion on 2011-03-25 is confined to United Kingdom rows, so exact duplicate invoice lines occur within the UK subset and account for the revenue spike while non-UK rows are not duplicated.",
+            "category": "pipeline",
+            "verdict": "rejected",
+            "is_true_cause": true,
+            "match_score": 0.385
+          },
+          {
+            "statement": "The 2011-03-25 United Kingdom revenue spike is concentrated in a small number of high-value invoice lines\u2014the top 1% of UK lines for that day account for more than half of that day\u2019s UK revenue\u2014consistent with a few bulk/wholesale orders rather than duplicate ingestion.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": true,
+            "match_score": 0.385
+          },
+          {
+            "statement": "The 2011-03-25 United Kingdom revenue spike is driven by rows with missing customer_id, indicating an ETL/customer-assignment error rather than genuine UK sales.",
+            "category": "data_quality",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.077
+          },
+          {
+            "statement": "The 2011-03-25 United Kingdom revenue spike is driven by systematically larger order quantities across UK invoice lines, with average quantity per line more than double the UK baseline on all other dates.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.385
+          },
+          {
+            "statement": "The 2011-03-25 United Kingdom revenue spike is driven by a single stock_code whose lines account for more than half of that day's UK revenue.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.154
+          },
+          {
+            "statement": "The 2011-03-25 United Kingdom revenue spike is driven by a single invoice whose revenue accounts for more than half of that day's UK revenue, consistent with a bulk/wholesale order rather than duplicate ingestion.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": true,
+            "match_score": 0.308
+          },
+          {
+            "statement": "The 2011-03-25 United Kingdom revenue spike is driven by systematically inflated unit prices, with average price per UK invoice line on that date more than double the UK baseline on all other dates.",
+            "category": "data_quality",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.308
+          },
+          {
+            "statement": "The duplicate ingestion on 2011-03-25 preserved line attributes but assigned new invoice numbers, so exact invoice-line duplicates are absent while repeated (stock_code, quantity, price, customer_id, country) signatures account for more than half of that day\u2019s UK revenue.",
+            "category": "pipeline",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "match_score": 0.5
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "pipeline",
+          "statement": "The 2011-03-25 rows were loaded twice, so every invoice line for that date appears exactly twice in sales, leaving 1386 surplus rows beyond the distinct line count.",
+          "sql": "SELECT (SELECT COUNT(*) FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-25') - (SELECT COUNT(*) FROM (SELECT DISTINCT invoice, stock_code, description, quantity, invoice_date, price, customer_id, country, revenue FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-25'))",
+          "predicate": "if this hypothesis is true, the query returns 1386",
+          "expect": {
+            "op": "==",
+            "value": 1386
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT (SELECT COUNT(*) FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-25') - (SELECT COUNT(*) FROM (SELECT DISTINCT invoice, stock_code, description, quantity, invoice_date, price, customer_id, country, revenue FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-25'))",
+            "rows": [
+              {
+                "((SELECT count_star() FROM sales WHERE (CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE))) - (SELECT count_star() FROM (SELECT DISTINCT invoice, stock_code, description, quantity, invoice_date, price, customer_id, country, revenue FROM sales WHERE (CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE)))))": 1398
+              }
+            ],
+            "error": null,
+            "actual": 1398.0,
+            "expect": {
+              "op": "==",
+              "value": 1386.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.462,
+          "time_s": 1.814
+        },
+        {
+          "step": 2,
+          "category": "pipeline",
+          "statement": "The duplicate ingestion on 2011-03-25 is confined to United Kingdom rows, so exact duplicate invoice lines occur within the UK subset and account for the revenue spike while non-UK rows are not duplicated.",
+          "sql": "SELECT COUNT(*) - (SELECT COUNT(*) FROM (SELECT DISTINCT invoice, stock_code, description, quantity, invoice_date, price, customer_id, country, revenue FROM sales WHERE invoice_date = TIMESTAMP '2011-03-25' AND country = 'United Kingdom')) FROM sales WHERE invoice_date = TIMESTAMP '2011-03-25' AND country = 'United Kingdom'",
+          "predicate": "If this hypothesis is true, the query returns a positive number of surplus exact-duplicate UK invoice lines for 2011-03-25.",
+          "expect": {
+            "op": ">",
+            "value": 0
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COUNT(*) - (SELECT COUNT(*) FROM (SELECT DISTINCT invoice, stock_code, description, quantity, invoice_date, price, customer_id, country, revenue FROM sales WHERE invoice_date = TIMESTAMP '2011-03-25' AND country = 'United Kingdom')) FROM sales WHERE invoice_date = TIMESTAMP '2011-03-25' AND country = 'United Kingdom'",
+            "rows": [
+              {
+                "(count_star() - (SELECT count_star() FROM (SELECT DISTINCT invoice, stock_code, description, quantity, invoice_date, price, customer_id, country, revenue FROM sales WHERE ((invoice_date = CAST('2011-03-25' AS TIMESTAMP)) AND (country = 'United Kingdom')))))": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": ">",
+              "value": 0.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.385,
+          "time_s": 4.101
+        },
+        {
+          "step": 3,
+          "category": "business",
+          "statement": "The 2011-03-25 United Kingdom revenue spike is concentrated in a small number of high-value invoice lines\u2014the top 1% of UK lines for that day account for more than half of that day\u2019s UK revenue\u2014consistent with a few bulk/wholesale orders rather than duplicate ingestion.",
+          "sql": "WITH day AS (SELECT revenue FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-25' AND country = 'United Kingdom'), ranked AS (SELECT revenue, ROW_NUMBER() OVER (ORDER BY revenue DESC) AS rn, COUNT(*) OVER () AS n FROM day), top AS (SELECT SUM(revenue) AS top_rev FROM ranked WHERE rn <= GREATEST(1, CAST(CEIL(n * 0.01) AS BIGINT))) SELECT CASE WHEN (SELECT SUM(revenue) FROM day) > 0 AND (SELECT top_rev FROM top) / (SELECT SUM(revenue) FROM day) > 0.5 THEN 1 ELSE 0 END AS is_concentrated",
+          "predicate": "If this hypothesis is true, the query returns 1, indicating the top 1% of UK invoice lines on 2011-03-25 account for more than 50% of that day\u2019s UK revenue.",
+          "expect": {
+            "op": "==",
+            "value": 1
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "WITH day AS (SELECT revenue FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-25' AND country = 'United Kingdom'), ranked AS (SELECT revenue, ROW_NUMBER() OVER (ORDER BY revenue DESC) AS rn, COUNT(*) OVER () AS n FROM day), top AS (SELECT SUM(revenue) AS top_rev FROM ranked WHERE rn <= GREATEST(1, CAST(CEIL(n * 0.01) AS BIGINT))) SELECT CASE WHEN (SELECT SUM(revenue) FROM day) > 0 AND (SELECT top_rev FROM top) / (SELECT SUM(revenue) FROM day) > 0.5 THEN 1 ELSE 0 END AS is_concentrated",
+            "rows": [
+              {
+                "is_concentrated": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": "==",
+              "value": 1.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.385,
+          "time_s": 6.334
+        },
+        {
+          "step": 4,
+          "category": "data_quality",
+          "statement": "The 2011-03-25 United Kingdom revenue spike is driven by rows with missing customer_id, indicating an ETL/customer-assignment error rather than genuine UK sales.",
+          "sql": "SELECT COALESCE(SUM(revenue), 0) AS null_customer_revenue FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-25' AND country = 'United Kingdom' AND customer_id IS NULL",
+          "predicate": "If this hypothesis is true, the query returns a value greater than 24220.17, meaning missing-customer rows account for more than half of the observed 48440.34 UK revenue for that day.",
+          "expect": {
+            "op": ">",
+            "value": 24220.17
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COALESCE(SUM(revenue), 0) AS null_customer_revenue FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-25' AND country = 'United Kingdom' AND customer_id IS NULL",
+            "rows": [
+              {
+                "null_customer_revenue": 7038.920000000005
+              }
+            ],
+            "error": null,
+            "actual": 7038.920000000005,
+            "expect": {
+              "op": ">",
+              "value": 24220.17
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.077,
+          "time_s": 12.101
+        },
+        {
+          "step": 5,
+          "category": "business",
+          "statement": "The 2011-03-25 United Kingdom revenue spike is driven by systematically larger order quantities across UK invoice lines, with average quantity per line more than double the UK baseline on all other dates.",
+          "sql": "SELECT (SELECT AVG(quantity) FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-25') / NULLIF((SELECT AVG(quantity) FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) <> DATE '2011-03-25'), 0) AS qty_ratio",
+          "predicate": "If this hypothesis is true, the query returns a quantity ratio greater than 2.0.",
+          "expect": {
+            "op": ">",
+            "value": 2.0
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT (SELECT AVG(quantity) FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-25') / NULLIF((SELECT AVG(quantity) FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) <> DATE '2011-03-25'), 0) AS qty_ratio",
+            "rows": [
+              {
+                "qty_ratio": 0.9462396082603703
+              }
+            ],
+            "error": null,
+            "actual": 0.9462396082603703,
+            "expect": {
+              "op": ">",
+              "value": 2.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.385,
+          "time_s": 14.684
+        },
+        {
+          "step": 6,
+          "category": "business",
+          "statement": "The 2011-03-25 United Kingdom revenue spike is driven by a single stock_code whose lines account for more than half of that day's UK revenue.",
+          "sql": "SELECT COALESCE((SELECT SUM(revenue) FROM sales WHERE CAST(invoice_date AS DATE) = '2011-03-25' AND country = 'United Kingdom' AND stock_code = (SELECT stock_code FROM sales WHERE CAST(invoice_date AS DATE) = '2011-03-25' AND country = 'United Kingdom' GROUP BY stock_code ORDER BY SUM(revenue) DESC LIMIT 1)) / NULLIF((SELECT SUM(revenue) FROM sales WHERE CAST(invoice_date AS DATE) = '2011-03-25' AND country = 'United Kingdom'), 0), 0)",
+          "predicate": "If this hypothesis is true, the query returns a top-stock_code revenue share greater than 0.5.",
+          "expect": {
+            "op": ">",
+            "value": 0.5
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COALESCE((SELECT SUM(revenue) FROM sales WHERE CAST(invoice_date AS DATE) = '2011-03-25' AND country = 'United Kingdom' AND stock_code = (SELECT stock_code FROM sales WHERE CAST(invoice_date AS DATE) = '2011-03-25' AND country = 'United Kingdom' GROUP BY stock_code ORDER BY SUM(revenue) DESC LIMIT 1)) / NULLIF((SELECT SUM(revenue) FROM sales WHERE CAST(invoice_date AS DATE) = '2011-03-25' AND country = 'United Kingdom'), 0), 0)",
+            "rows": [
+              {
+                "COALESCE(((SELECT sum(revenue) FROM sales WHERE ((CAST(invoice_date AS DATE) = '2011-03-25') AND (country = 'United Kingdom') AND (stock_code = (SELECT stock_code FROM sales WHERE ((CAST(invoice_date AS DATE) = '2011-03-25') AND (country = 'United Kingdom')) GROUP BY stock_code ORDER BY sum(revenue) DESC LIMIT 1)))) / \"nullif\"((SELECT sum(revenue) FROM sales WHERE ((CAST(invoice_date AS DATE) = '2011-03-25') AND (country = 'United Kingdom'))), 0)), 0)": 0.07902504400258119
+              }
+            ],
+            "error": null,
+            "actual": 0.07902504400258119,
+            "expect": {
+              "op": ">",
+              "value": 0.5
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.154,
+          "time_s": 20.417
+        },
+        {
+          "step": 7,
+          "category": "business",
+          "statement": "The 2011-03-25 United Kingdom revenue spike is driven by a single invoice whose revenue accounts for more than half of that day's UK revenue, consistent with a bulk/wholesale order rather than duplicate ingestion.",
+          "sql": "SELECT COALESCE(MAX(inv_rev), 0) / NULLIF(SUM(inv_rev), 0) AS max_invoice_share FROM (SELECT invoice, SUM(revenue) AS inv_rev FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-03-25 00:00:00' AND invoice_date < TIMESTAMP '2011-03-26 00:00:00' GROUP BY invoice) t",
+          "predicate": "If this hypothesis is true, the query returns a max-invoice revenue share greater than 0.5.",
+          "expect": {
+            "op": ">",
+            "value": 0.5
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COALESCE(MAX(inv_rev), 0) / NULLIF(SUM(inv_rev), 0) AS max_invoice_share FROM (SELECT invoice, SUM(revenue) AS inv_rev FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-03-25 00:00:00' AND invoice_date < TIMESTAMP '2011-03-26 00:00:00' GROUP BY invoice) t",
+            "rows": [
+              {
+                "max_invoice_share": 0.2276334146292119
+              }
+            ],
+            "error": null,
+            "actual": 0.2276334146292119,
+            "expect": {
+              "op": ">",
+              "value": 0.5
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.308,
+          "time_s": 22.768
+        },
+        {
+          "step": 10,
+          "category": "data_quality",
+          "statement": "The 2011-03-25 United Kingdom revenue spike is driven by systematically inflated unit prices, with average price per UK invoice line on that date more than double the UK baseline on all other dates.",
+          "sql": "SELECT AVG(CASE WHEN CAST(invoice_date AS DATE) = DATE '2011-03-25' THEN price END) / AVG(CASE WHEN CAST(invoice_date AS DATE) <> DATE '2011-03-25' THEN price END) FROM sales WHERE country = 'United Kingdom'",
+          "predicate": "If this hypothesis is true, the query returns a ratio greater than 2.",
+          "expect": {
+            "op": ">",
+            "value": 2
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT AVG(CASE WHEN CAST(invoice_date AS DATE) = DATE '2011-03-25' THEN price END) / AVG(CASE WHEN CAST(invoice_date AS DATE) <> DATE '2011-03-25' THEN price END) FROM sales WHERE country = 'United Kingdom'",
+            "rows": [
+              {
+                "(avg(CASE  WHEN ((CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE))) THEN (price) ELSE NULL END) / avg(CASE  WHEN ((CAST(invoice_date AS DATE) != CAST('2011-03-25' AS DATE))) THEN (price) ELSE NULL END))": 0.9174357844415661
+              }
+            ],
+            "error": null,
+            "actual": 0.9174357844415661,
+            "expect": {
+              "op": ">",
+              "value": 2.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.308,
+          "time_s": 41.92
+        },
+        {
+          "step": 12,
+          "category": "pipeline",
+          "statement": "The duplicate ingestion on 2011-03-25 preserved line attributes but assigned new invoice numbers, so exact invoice-line duplicates are absent while repeated (stock_code, quantity, price, customer_id, country) signatures account for more than half of that day\u2019s UK revenue.",
+          "sql": "SELECT COALESCE(SUM(CASE WHEN cnt > 1 THEN group_revenue ELSE 0 END), 0) / NULLIF(SUM(group_revenue), 0) FROM (SELECT stock_code, quantity, price, customer_id, country, COUNT(*) AS cnt, SUM(revenue) AS group_revenue FROM sales WHERE invoice_date >= TIMESTAMP '2011-03-25' AND invoice_date < TIMESTAMP '2011-03-26' AND country = 'United Kingdom' GROUP BY stock_code, quantity, price, customer_id, country) t",
+          "predicate": "If this hypothesis is true, the query returns a revenue share greater than 0.5 for UK rows on 2011-03-25 whose non-invoice-key line signature occurs more than once.",
+          "expect": {
+            "op": ">",
+            "value": 0.5
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "SELECT COALESCE(SUM(CASE WHEN cnt > 1 THEN group_revenue ELSE 0 END), 0) / NULLIF(SUM(group_revenue), 0) FROM (SELECT stock_code, quantity, price, customer_id, country, COUNT(*) AS cnt, SUM(revenue) AS group_revenue FROM sales WHERE invoice_date >= TIMESTAMP '2011-03-25' AND invoice_date < TIMESTAMP '2011-03-26' AND country = 'United Kingdom' GROUP BY stock_code, quantity, price, customer_id, country) t",
+            "rows": [
+              {
+                "(COALESCE(sum(CASE  WHEN ((cnt > 1)) THEN (group_revenue) ELSE 0 END), 0) / \"nullif\"(sum(group_revenue), 0))": 1.0
+              }
+            ],
+            "error": null,
+            "actual": 1.0,
+            "expect": {
+              "op": ">",
+              "value": 0.5
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.5,
+          "time_s": 50.938
+        }
+      ],
+      "db": "data/injected.duckdb"
+    },
+    {
+      "incident_id": "currency_unit_change",
+      "incident_kind": "currency_unit_change",
+      "ground_truth_hypothesis": "A currency/unit conversion error on United Kingdom orders from 2011-09-12 to 2011-09-23 multiplied unit prices by 1.4, inflating UK revenue by 40% for those days.",
+      "conclusion": "The UK 1.4x price inflation is broad-based across many stock codes with sufficient volume in both the anomaly window and baseline, rather than a mix shift or isolated product effect.",
+      "conclusion_is_true_cause": true,
+      "true_cause_survived": true,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 3,
+      "errors": [],
+      "time_to_first_survivor_s": 7.751,
+      "timing": {
+        "hypotheses_tested": 3,
+        "falsified": 2,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 0,
+        "true_cause_survived": true,
+        "correct_cause_rank": 1,
+        "time_to_first_verdict_s": 2.691,
+        "time_to_first_falsification_s": 2.691,
+        "time_to_first_useful_verdict_s": 7.751,
+        "time_to_first_true_cause_survivor_s": 7.751,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 2,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 0,
+      "correct_cause_rank": 1,
+      "time_to_first_verdict_s": 2.691,
+      "time_to_first_falsification_s": 2.691,
+      "time_to_first_useful_verdict_s": 7.751,
+      "time_to_first_true_cause_survivor_s": 7.751,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 7.751,
+      "llm_calls": 3,
+      "prompt_tokens": 1429,
+      "completion_tokens": 5972,
+      "total_tokens": 7401,
+      "cost_usd": 0.009177,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 3
+      },
+      "score": {
+        "n_hypotheses": 3,
+        "true_cause_generated": true,
+        "true_cause_survived": true,
+        "true_cause_statements": [
+          "The UK revenue spike from 2011-09-12 to 2011-09-23 is driven by a single unusually large invoice line rather than a broad 1.4x price conversion error.",
+          "The UK revenue spike is concentrated in a single stock_code whose average price during 2011-09-12 to 2011-09-23 is 1.3\u20131.5x its UK outside-window median price and which accounts for at least half of UK window revenue, rather than a country-wide 1.4x conversion error.",
+          "The UK 1.4x price inflation is broad-based across many stock codes with sufficient volume in both the anomaly window and baseline, rather than a mix shift or isolated product effect."
+        ],
+        "ground_truth_hypothesis": "A currency/unit conversion error on United Kingdom orders from 2011-09-12 to 2011-09-23 multiplied unit prices by 1.4, inflating UK revenue by 40% for those days.",
+        "best_match_score": 0.5,
+        "best_match_statement": "The UK revenue spike is concentrated in a single stock_code whose average price during 2011-09-12 to 2011-09-23 is 1.3\u20131.5x its UK outside-window median price and which accounts for at least half of UK window revenue, rather than a country-wide 1.4x conversion error.",
+        "decoys_total": 0,
+        "decoys_rejected": 0,
+        "decoys_rejected_pct": null,
+        "survived": 1,
+        "rejected": 2,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "The UK revenue spike from 2011-09-12 to 2011-09-23 is driven by a single unusually large invoice line rather than a broad 1.4x price conversion error.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": true,
+            "match_score": 0.5
+          },
+          {
+            "statement": "The UK revenue spike is concentrated in a single stock_code whose average price during 2011-09-12 to 2011-09-23 is 1.3\u20131.5x its UK outside-window median price and which accounts for at least half of UK window revenue, rather than a country-wide 1.4x conversion error.",
+            "category": "data_quality",
+            "verdict": "rejected",
+            "is_true_cause": true,
+            "match_score": 0.5
+          },
+          {
+            "statement": "The UK 1.4x price inflation is broad-based across many stock codes with sufficient volume in both the anomaly window and baseline, rather than a mix shift or isolated product effect.",
+            "category": "data_quality",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "match_score": 0.286
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "business",
+          "statement": "The UK revenue spike from 2011-09-12 to 2011-09-23 is driven by a single unusually large invoice line rather than a broad 1.4x price conversion error.",
+          "sql": "SELECT MAX(revenue) / NULLIF(SUM(revenue), 0) FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-09-12 00:00:00' AND invoice_date < TIMESTAMP '2011-09-24 00:00:00'",
+          "predicate": "If this hypothesis is true, the query returns a max-line-revenue share greater than 0.5.",
+          "expect": {
+            "op": ">",
+            "value": 0.5
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT MAX(revenue) / NULLIF(SUM(revenue), 0) FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-09-12 00:00:00' AND invoice_date < TIMESTAMP '2011-09-24 00:00:00'",
+            "rows": [
+              {
+                "(max(revenue) / \"nullif\"(sum(revenue), 0))": 0.016680819653590542
+              }
+            ],
+            "error": null,
+            "actual": 0.016680819653590542,
+            "expect": {
+              "op": ">",
+              "value": 0.5
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.5,
+          "time_s": 2.691
+        },
+        {
+          "step": 2,
+          "category": "data_quality",
+          "statement": "The UK revenue spike is concentrated in a single stock_code whose average price during 2011-09-12 to 2011-09-23 is 1.3\u20131.5x its UK outside-window median price and which accounts for at least half of UK window revenue, rather than a country-wide 1.4x conversion error.",
+          "sql": "WITH uk_window AS (SELECT * FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-09-12 00:00:00' AND invoice_date < TIMESTAMP '2011-09-24 00:00:00'), uk_base AS (SELECT stock_code, median(price) AS base_price FROM sales WHERE country = 'United Kingdom' AND (invoice_date < TIMESTAMP '2011-09-12 00:00:00' OR invoice_date >= TIMESTAMP '2011-09-24 00:00:00') GROUP BY stock_code), win AS (SELECT stock_code, avg(price) AS win_price, sum(revenue) AS win_rev FROM uk_window GROUP BY stock_code), total AS (SELECT sum(revenue) AS total_rev FROM uk_window) SELECT count(*) FROM win JOIN uk_base USING (stock_code) CROSS JOIN total WHERE win_rev >= 0.5 * total_rev AND win_price / NULLIF(base_price, 0) BETWEEN 1.3 AND 1.5",
+          "predicate": "If this hypothesis is true, the query returns 1.",
+          "expect": {
+            "op": "==",
+            "value": 1
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "WITH uk_window AS (SELECT * FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-09-12 00:00:00' AND invoice_date < TIMESTAMP '2011-09-24 00:00:00'), uk_base AS (SELECT stock_code, median(price) AS base_price FROM sales WHERE country = 'United Kingdom' AND (invoice_date < TIMESTAMP '2011-09-12 00:00:00' OR invoice_date >= TIMESTAMP '2011-09-24 00:00:00') GROUP BY stock_code), win AS (SELECT stock_code, avg(price) AS win_price, sum(revenue) AS win_rev FROM uk_window GROUP BY stock_code), total AS (SELECT sum(revenue) AS total_rev FROM uk_window) SELECT count(*) FROM win JOIN uk_base USING (stock_code) CROSS JOIN total WHERE win_rev >= 0.5 * total_rev AND win_price / NULLIF(base_price, 0) BETWEEN 1.3 AND 1.5",
+            "rows": [
+              {
+                "count_star()": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": "==",
+              "value": 1.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.5,
+          "time_s": 5.218
+        },
+        {
+          "step": 3,
+          "category": "data_quality",
+          "statement": "The UK 1.4x price inflation is broad-based across many stock codes with sufficient volume in both the anomaly window and baseline, rather than a mix shift or isolated product effect.",
+          "sql": "WITH uk AS (SELECT stock_code, quantile_cont(CASE WHEN DATE(invoice_date) BETWEEN DATE '2011-09-12' AND DATE '2011-09-23' THEN price END, 0.5) AS win_med, quantile_cont(CASE WHEN NOT (DATE(invoice_date) BETWEEN DATE '2011-09-12' AND DATE '2011-09-23') THEN price END, 0.5) AS base_med, COUNT(*) FILTER (WHERE DATE(invoice_date) BETWEEN DATE '2011-09-12' AND DATE '2011-09-23') AS win_n, COUNT(*) FILTER (WHERE NOT (DATE(invoice_date) BETWEEN DATE '2011-09-12' AND DATE '2011-09-23')) AS base_n FROM sales WHERE country = 'United Kingdom' AND price > 0 AND stock_code IS NOT NULL GROUP BY stock_code) SELECT COUNT(*) FROM uk WHERE win_n >= 5 AND base_n >= 5 AND base_med > 0 AND win_med / base_med BETWEEN 1.3 AND 1.5",
+          "predicate": "If this hypothesis is true, the query returns at least 5 UK stock codes with sufficient volume in both periods whose window-to-baseline median price ratio is 1.3\u20131.5.",
+          "expect": {
+            "op": ">=",
+            "value": 5
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "WITH uk AS (SELECT stock_code, quantile_cont(CASE WHEN DATE(invoice_date) BETWEEN DATE '2011-09-12' AND DATE '2011-09-23' THEN price END, 0.5) AS win_med, quantile_cont(CASE WHEN NOT (DATE(invoice_date) BETWEEN DATE '2011-09-12' AND DATE '2011-09-23') THEN price END, 0.5) AS base_med, COUNT(*) FILTER (WHERE DATE(invoice_date) BETWEEN DATE '2011-09-12' AND DATE '2011-09-23') AS win_n, COUNT(*) FILTER (WHERE NOT (DATE(invoice_date) BETWEEN DATE '2011-09-12' AND DATE '2011-09-23')) AS base_n FROM sales WHERE country = 'United Kingdom' AND price > 0 AND stock_code IS NOT NULL GROUP BY stock_code) SELECT COUNT(*) FROM uk WHERE win_n >= 5 AND base_n >= 5 AND base_med > 0 AND win_med / base_med BETWEEN 1.3 AND 1.5",
+            "rows": [
+              {
+                "count_star()": 978
+              }
+            ],
+            "error": null,
+            "actual": 978.0,
+            "expect": {
+              "op": ">=",
+              "value": 5.0
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.286,
+          "time_s": 7.751
+        }
+      ],
+      "db": "data/injected.duckdb"
+    },
+    {
+      "incident_id": "missing_country_feed",
+      "incident_kind": "missing_country_feed",
+      "ground_truth_hypothesis": "The United Kingdom data feed was missing for 2011-07-04 to 2011-07-07: no UK rows arrived for those days, so UK revenue dropped to zero.",
+      "conclusion": "The UK revenue anomaly is caused by a complete ingestion gap: no United Kingdom sales rows were loaded for 2011-07-04 through 2011-07-07.",
+      "conclusion_is_true_cause": false,
+      "true_cause_survived": false,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 1,
+      "errors": [],
+      "time_to_first_survivor_s": 1.506,
+      "timing": {
+        "hypotheses_tested": 1,
+        "falsified": 0,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 1,
+        "true_cause_survived": false,
+        "correct_cause_rank": null,
+        "time_to_first_verdict_s": 1.506,
+        "time_to_first_falsification_s": null,
+        "time_to_first_useful_verdict_s": 1.506,
+        "time_to_first_true_cause_survivor_s": null,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 0,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 1,
+      "correct_cause_rank": null,
+      "time_to_first_verdict_s": 1.506,
+      "time_to_first_falsification_s": null,
+      "time_to_first_useful_verdict_s": 1.506,
+      "time_to_first_true_cause_survivor_s": null,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 1.506,
+      "llm_calls": 1,
+      "prompt_tokens": 387,
+      "completion_tokens": 586,
+      "total_tokens": 973,
+      "cost_usd": 0.000981,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 1
+      },
+      "score": {
+        "n_hypotheses": 1,
+        "true_cause_generated": false,
+        "true_cause_survived": false,
+        "true_cause_statements": [],
+        "ground_truth_hypothesis": "The United Kingdom data feed was missing for 2011-07-04 to 2011-07-07: no UK rows arrived for those days, so UK revenue dropped to zero.",
+        "best_match_score": 0.533,
+        "best_match_statement": "The UK revenue anomaly is caused by a complete ingestion gap: no United Kingdom sales rows were loaded for 2011-07-04 through 2011-07-07.",
+        "decoys_total": 1,
+        "decoys_rejected": 0,
+        "decoys_rejected_pct": 0.0,
+        "survived": 1,
+        "rejected": 0,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "The UK revenue anomaly is caused by a complete ingestion gap: no United Kingdom sales rows were loaded for 2011-07-04 through 2011-07-07.",
+            "category": "pipeline",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "match_score": 0.533
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "pipeline",
+          "statement": "The UK revenue anomaly is caused by a complete ingestion gap: no United Kingdom sales rows were loaded for 2011-07-04 through 2011-07-07.",
+          "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-07-04 00:00:00' AND invoice_date < TIMESTAMP '2011-07-08 00:00:00'",
+          "predicate": "If this hypothesis is true, the query returns 0, indicating zero UK rows exist in the affected date range.",
+          "expect": {
+            "op": "==",
+            "value": 0
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-07-04 00:00:00' AND invoice_date < TIMESTAMP '2011-07-08 00:00:00'",
+            "rows": [
+              {
+                "count_star()": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": "==",
+              "value": 0.0
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.533,
+          "time_s": 1.506
+        }
+      ],
+      "db": "data/injected.duckdb"
+    },
+    {
+      "incident_id": "sku_remap",
+      "incident_kind": "sku_remap",
+      "ground_truth_hypothesis": "A SKU remap split product 85123A (WHITE HANGING HEART T-LIGHT HOLDER): from 2011-06-13 its sales were recorded under new stock code 85123B, so 85123A revenue fell to zero.",
+      "conclusion": "After 2011-06-13, 85123A sales were recorded under a whitespace or case variant of the same stock code rather than as exact '85123A', causing exact-code revenue to drop to zero.",
+      "conclusion_is_true_cause": false,
+      "true_cause_survived": false,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 1,
+      "errors": [],
+      "time_to_first_survivor_s": 2.645,
+      "timing": {
+        "hypotheses_tested": 1,
+        "falsified": 0,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 1,
+        "true_cause_survived": false,
+        "correct_cause_rank": null,
+        "time_to_first_verdict_s": 2.645,
+        "time_to_first_falsification_s": null,
+        "time_to_first_useful_verdict_s": 2.645,
+        "time_to_first_true_cause_survivor_s": null,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 0,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 1,
+      "correct_cause_rank": null,
+      "time_to_first_verdict_s": 2.645,
+      "time_to_first_falsification_s": null,
+      "time_to_first_useful_verdict_s": 2.645,
+      "time_to_first_true_cause_survivor_s": null,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 2.645,
+      "llm_calls": 1,
+      "prompt_tokens": 408,
+      "completion_tokens": 1948,
+      "total_tokens": 2356,
+      "cost_usd": 0.003032,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 1
+      },
+      "score": {
+        "n_hypotheses": 1,
+        "true_cause_generated": false,
+        "true_cause_survived": false,
+        "true_cause_statements": [],
+        "ground_truth_hypothesis": "A SKU remap split product 85123A (WHITE HANGING HEART T-LIGHT HOLDER): from 2011-06-13 its sales were recorded under new stock code 85123B, so 85123A revenue fell to zero.",
+        "best_match_score": 0.333,
+        "best_match_statement": "After 2011-06-13, 85123A sales were recorded under a whitespace or case variant of the same stock code rather than as exact '85123A', causing exact-code revenue to drop to zero.",
+        "decoys_total": 1,
+        "decoys_rejected": 0,
+        "decoys_rejected_pct": 0.0,
+        "survived": 1,
+        "rejected": 0,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "After 2011-06-13, 85123A sales were recorded under a whitespace or case variant of the same stock code rather than as exact '85123A', causing exact-code revenue to drop to zero.",
+            "category": "data_quality",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "match_score": 0.333
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "data_quality",
+          "statement": "After 2011-06-13, 85123A sales were recorded under a whitespace or case variant of the same stock code rather than as exact '85123A', causing exact-code revenue to drop to zero.",
+          "sql": "SELECT COUNT(*) FROM sales WHERE invoice_date >= TIMESTAMP '2011-06-13 00:00:00' AND invoice_date < TIMESTAMP '2011-12-10 00:00:00' AND UPPER(TRIM(stock_code)) = '85123A' AND stock_code <> '85123A'",
+          "predicate": "if this hypothesis is true, the query returns a positive count of 85123A variant stock codes in the anomaly window.",
+          "expect": {
+            "op": ">",
+            "value": 0
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "SELECT COUNT(*) FROM sales WHERE invoice_date >= TIMESTAMP '2011-06-13 00:00:00' AND invoice_date < TIMESTAMP '2011-12-10 00:00:00' AND UPPER(TRIM(stock_code)) = '85123A' AND stock_code <> '85123A'",
+            "rows": [
+              {
+                "count_star()": 42
+              }
+            ],
+            "error": null,
+            "actual": 42.0,
+            "expect": {
+              "op": ">",
+              "value": 0.0
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.333,
+          "time_s": 2.645
+        }
+      ],
+      "db": "data/injected.duckdb"
+    },
+    {
+      "incident_id": "promo_spike",
+      "incident_kind": "promo_spike",
+      "ground_truth_hypothesis": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled unit sales across all CHRISTMAS SKUs, a real demand spike rather than a data error.",
+      "conclusion": "The 22086 revenue spike is part of a broad CHRISTMAS product-group promotion in which at least five CHRISTMAS SKUs sold at least twice their prior four-week weekly average during 2011-10-17 to 2011-10-23.",
+      "conclusion_is_true_cause": true,
+      "true_cause_survived": true,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 2,
+      "errors": [],
+      "time_to_first_survivor_s": 4.921,
+      "timing": {
+        "hypotheses_tested": 2,
+        "falsified": 1,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 0,
+        "true_cause_survived": true,
+        "correct_cause_rank": 1,
+        "time_to_first_verdict_s": 2.442,
+        "time_to_first_falsification_s": 2.442,
+        "time_to_first_useful_verdict_s": 4.921,
+        "time_to_first_true_cause_survivor_s": 4.921,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 1,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 0,
+      "correct_cause_rank": 1,
+      "time_to_first_verdict_s": 2.442,
+      "time_to_first_falsification_s": 2.442,
+      "time_to_first_useful_verdict_s": 4.921,
+      "time_to_first_true_cause_survivor_s": 4.921,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 4.921,
+      "llm_calls": 2,
+      "prompt_tokens": 859,
+      "completion_tokens": 3477,
+      "total_tokens": 4336,
+      "cost_usd": 0.005397,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 2
+      },
+      "score": {
+        "n_hypotheses": 2,
+        "true_cause_generated": true,
+        "true_cause_survived": true,
+        "true_cause_statements": [
+          "The 22086 revenue spike is part of a broad CHRISTMAS product-group promotion in which at least five CHRISTMAS SKUs sold at least twice their prior four-week weekly average during 2011-10-17 to 2011-10-23."
+        ],
+        "ground_truth_hypothesis": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled unit sales across all CHRISTMAS SKUs, a real demand spike rather than a data error.",
+        "best_match_score": 0.471,
+        "best_match_statement": "The 22086 revenue spike is part of a broad CHRISTMAS product-group promotion in which at least five CHRISTMAS SKUs sold at least twice their prior four-week weekly average during 2011-10-17 to 2011-10-23.",
+        "decoys_total": 1,
+        "decoys_rejected": 1,
+        "decoys_rejected_pct": 100.0,
+        "survived": 1,
+        "rejected": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "The revenue spike for stock_code 22086 during 2011-10-17 to 2011-10-23 is driven by a single unusually large invoice rather than many separate transactions.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.294
+          },
+          {
+            "statement": "The 22086 revenue spike is part of a broad CHRISTMAS product-group promotion in which at least five CHRISTMAS SKUs sold at least twice their prior four-week weekly average during 2011-10-17 to 2011-10-23.",
+            "category": "business",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "match_score": 0.471
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "business",
+          "statement": "The revenue spike for stock_code 22086 during 2011-10-17 to 2011-10-23 is driven by a single unusually large invoice rather than many separate transactions.",
+          "sql": "SELECT COUNT(DISTINCT invoice) FROM sales WHERE stock_code = '22086' AND invoice_date >= TIMESTAMP '2011-10-17 00:00:00' AND invoice_date < TIMESTAMP '2011-10-24 00:00:00'",
+          "predicate": "If this hypothesis is true, the query returns 1, indicating the spike is concentrated in one invoice.",
+          "expect": {
+            "op": "==",
+            "value": 1
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COUNT(DISTINCT invoice) FROM sales WHERE stock_code = '22086' AND invoice_date >= TIMESTAMP '2011-10-17 00:00:00' AND invoice_date < TIMESTAMP '2011-10-24 00:00:00'",
+            "rows": [
+              {
+                "count(DISTINCT invoice)": 48
+              }
+            ],
+            "error": null,
+            "actual": 48.0,
+            "expect": {
+              "op": "==",
+              "value": 1.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.294,
+          "time_s": 2.442
+        },
+        {
+          "step": 2,
+          "category": "business",
+          "statement": "The 22086 revenue spike is part of a broad CHRISTMAS product-group promotion in which at least five CHRISTMAS SKUs sold at least twice their prior four-week weekly average during 2011-10-17 to 2011-10-23.",
+          "sql": "WITH promo AS (SELECT stock_code, SUM(quantity) AS promo_qty FROM sales WHERE invoice_date >= TIMESTAMP '2011-10-17 00:00:00' AND invoice_date < TIMESTAMP '2011-10-24 00:00:00' AND description ILIKE '%CHRISTMAS%' GROUP BY stock_code), base AS (SELECT stock_code, SUM(quantity) / 4.0 AS base_weekly_qty FROM sales WHERE invoice_date >= TIMESTAMP '2011-09-19 00:00:00' AND invoice_date < TIMESTAMP '2011-10-17 00:00:00' AND description ILIKE '%CHRISTMAS%' GROUP BY stock_code) SELECT COUNT(*) AS qualifying_skus FROM promo p JOIN base b USING (stock_code) WHERE b.base_weekly_qty > 0 AND p.promo_qty >= 2 * b.base_weekly_qty",
+          "predicate": "If this hypothesis is true, the query returns the count of qualifying CHRISTMAS SKUs, which is at least 5.",
+          "expect": {
+            "op": ">=",
+            "value": 5
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "WITH promo AS (SELECT stock_code, SUM(quantity) AS promo_qty FROM sales WHERE invoice_date >= TIMESTAMP '2011-10-17 00:00:00' AND invoice_date < TIMESTAMP '2011-10-24 00:00:00' AND description ILIKE '%CHRISTMAS%' GROUP BY stock_code), base AS (SELECT stock_code, SUM(quantity) / 4.0 AS base_weekly_qty FROM sales WHERE invoice_date >= TIMESTAMP '2011-09-19 00:00:00' AND invoice_date < TIMESTAMP '2011-10-17 00:00:00' AND description ILIKE '%CHRISTMAS%' GROUP BY stock_code) SELECT COUNT(*) AS qualifying_skus FROM promo p JOIN base b USING (stock_code) WHERE b.base_weekly_qty > 0 AND p.promo_qty >= 2 * b.base_weekly_qty",
+            "rows": [
+              {
+                "qualifying_skus": 89
+              }
+            ],
+            "error": null,
+            "actual": 89.0,
+            "expect": {
+              "op": ">=",
+              "value": 5.0
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.471,
+          "time_s": 4.921
+        }
+      ],
+      "db": "data/injected.duckdb"
+    },
+    {
+      "incident_id": "s7_duplicate_ingestion",
+      "incident_kind": "duplicate_ingestion",
+      "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-16 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-16.",
+      "conclusion": "The elevated United Kingdom revenue on 2011-03-16 is caused by duplicate ingestion of only a subset of invoice lines, so at least one full invoice-line signature appears more than once on that date.",
+      "conclusion_is_true_cause": true,
+      "true_cause_survived": true,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 6,
+      "errors": [],
+      "time_to_first_survivor_s": 16.11,
+      "timing": {
+        "hypotheses_tested": 6,
+        "falsified": 5,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 0,
+        "true_cause_survived": true,
+        "correct_cause_rank": 1,
+        "time_to_first_verdict_s": 2.382,
+        "time_to_first_falsification_s": 2.382,
+        "time_to_first_useful_verdict_s": 16.11,
+        "time_to_first_true_cause_survivor_s": 16.11,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 5,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 0,
+      "correct_cause_rank": 1,
+      "time_to_first_verdict_s": 2.382,
+      "time_to_first_falsification_s": 2.382,
+      "time_to_first_useful_verdict_s": 16.11,
+      "time_to_first_true_cause_survivor_s": 16.11,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 16.11,
+      "llm_calls": 7,
+      "prompt_tokens": 4115,
+      "completion_tokens": 10825,
+      "total_tokens": 14940,
+      "cost_usd": 0.016878,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 7
+      },
+      "score": {
+        "n_hypotheses": 6,
+        "true_cause_generated": true,
+        "true_cause_survived": true,
+        "true_cause_statements": [
+          "The elevated United Kingdom revenue on 2011-03-16 is caused by exact duplicate ingestion of every invoice line for that date, so each distinct invoice-line signature appears twice.",
+          "The elevated United Kingdom revenue on 2011-03-16 is driven by a concentrated set of high-revenue wholesale invoice lines, with the top 10 lines accounting for more than half of that day's UK revenue, rather than duplicate ingestion.",
+          "The elevated United Kingdom revenue on 2011-03-16 is caused by duplicate ingestion of only a subset of invoice lines, so at least one full invoice-line signature appears more than once on that date."
+        ],
+        "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-16 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-16.",
+        "best_match_score": 0.538,
+        "best_match_statement": "The elevated United Kingdom revenue on 2011-03-16 is caused by exact duplicate ingestion of every invoice line for that date, so each distinct invoice-line signature appears twice.",
+        "decoys_total": 3,
+        "decoys_rejected": 3,
+        "decoys_rejected_pct": 100.0,
+        "survived": 1,
+        "rejected": 5,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "The elevated United Kingdom revenue on 2011-03-16 is caused by exact duplicate ingestion of every invoice line for that date, so each distinct invoice-line signature appears twice.",
+            "category": "pipeline",
+            "verdict": "rejected",
+            "is_true_cause": true,
+            "match_score": 0.538
+          },
+          {
+            "statement": "The elevated United Kingdom revenue on 2011-03-16 is driven by a concentrated set of high-revenue wholesale invoice lines, with the top 10 lines accounting for more than half of that day's UK revenue, rather than duplicate ingestion.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": true,
+            "match_score": 0.385
+          },
+          {
+            "statement": "The elevated United Kingdom revenue on 2011-03-16 is caused by a second ingestion of the same UK invoice lines under different invoice IDs, producing paired rows with identical stock_code, description, quantity, price, customer_id, and invoice_date but distinct invoice values.",
+            "category": "pipeline",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.308
+          },
+          {
+            "statement": "The elevated United Kingdom revenue on 2011-03-16 is driven by a single customer account accounting for more than half of that day's UK revenue.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.077
+          },
+          {
+            "statement": "The elevated United Kingdom revenue on 2011-03-16 is driven by a single stock_code accounting for more than half of that day's UK revenue rather than broad-based demand.",
+            "category": "business",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.077
+          },
+          {
+            "statement": "The elevated United Kingdom revenue on 2011-03-16 is caused by duplicate ingestion of only a subset of invoice lines, so at least one full invoice-line signature appears more than once on that date.",
+            "category": "pipeline",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "match_score": 0.385
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "pipeline",
+          "statement": "The elevated United Kingdom revenue on 2011-03-16 is caused by exact duplicate ingestion of every invoice line for that date, so each distinct invoice-line signature appears twice.",
+          "sql": "SELECT COUNT(*) * 1.0 / COUNT(DISTINCT invoice || '|' || stock_code || '|' || COALESCE(description,'') || '|' || quantity::VARCHAR || '|' || invoice_date::VARCHAR || '|' || price::VARCHAR || '|' || COALESCE(customer_id::VARCHAR,'') || '|' || country) AS duplicate_ratio FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-16'",
+          "predicate": "If the hypothesis is true, the query returns exactly 2.0, indicating each distinct invoice-line signature on 2011-03-16 occurs twice.",
+          "expect": {
+            "op": "==",
+            "value": 2.0
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COUNT(*) * 1.0 / COUNT(DISTINCT invoice || '|' || stock_code || '|' || COALESCE(description,'') || '|' || quantity::VARCHAR || '|' || invoice_date::VARCHAR || '|' || price::VARCHAR || '|' || COALESCE(customer_id::VARCHAR,'') || '|' || country) AS duplicate_ratio FROM sales WHERE CAST(invoice_date AS DATE) = DATE '2011-03-16'",
+            "rows": [
+              {
+                "duplicate_ratio": 2.0208092485549134
+              }
+            ],
+            "error": null,
+            "actual": 2.0208092485549134,
+            "expect": {
+              "op": "==",
+              "value": 2.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.538,
+          "time_s": 2.382
+        },
+        {
+          "step": 2,
+          "category": "business",
+          "statement": "The elevated United Kingdom revenue on 2011-03-16 is driven by a concentrated set of high-revenue wholesale invoice lines, with the top 10 lines accounting for more than half of that day's UK revenue, rather than duplicate ingestion.",
+          "sql": "SELECT CASE WHEN (SELECT SUM(revenue) FROM (SELECT revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16' ORDER BY revenue DESC LIMIT 10)) / NULLIF((SELECT SUM(revenue) FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16'), 0) > 0.5 THEN 1 ELSE 0 END AS is_concentrated",
+          "predicate": "If this hypothesis is true, the query returns 1, meaning the top 10 UK invoice lines on 2011-03-16 account for more than 50% of that day's UK revenue.",
+          "expect": {
+            "op": "==",
+            "value": 1
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT CASE WHEN (SELECT SUM(revenue) FROM (SELECT revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16' ORDER BY revenue DESC LIMIT 10)) / NULLIF((SELECT SUM(revenue) FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16'), 0) > 0.5 THEN 1 ELSE 0 END AS is_concentrated",
+            "rows": [
+              {
+                "is_concentrated": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": "==",
+              "value": 1.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.385,
+          "time_s": 4.302
+        },
+        {
+          "step": 3,
+          "category": "pipeline",
+          "statement": "The elevated United Kingdom revenue on 2011-03-16 is caused by a second ingestion of the same UK invoice lines under different invoice IDs, producing paired rows with identical stock_code, description, quantity, price, customer_id, and invoice_date but distinct invoice values.",
+          "sql": "SELECT COUNT(*) FROM (SELECT stock_code, description, quantity, price, customer_id, invoice_date FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16' GROUP BY stock_code, description, quantity, price, customer_id, invoice_date HAVING COUNT(*) = 2 AND COUNT(DISTINCT invoice) = 2) t",
+          "predicate": "If this hypothesis is true, the query returns a positive count of paired UK line groups on 2011-03-16 that have two rows and two distinct invoice IDs.",
+          "expect": {
+            "op": ">",
+            "value": 0
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COUNT(*) FROM (SELECT stock_code, description, quantity, price, customer_id, invoice_date FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16' GROUP BY stock_code, description, quantity, price, customer_id, invoice_date HAVING COUNT(*) = 2 AND COUNT(DISTINCT invoice) = 2) t",
+            "rows": [
+              {
+                "count_star()": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": ">",
+              "value": 0.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.308,
+          "time_s": 6.515
+        },
+        {
+          "step": 4,
+          "category": "business",
+          "statement": "The elevated United Kingdom revenue on 2011-03-16 is driven by a single customer account accounting for more than half of that day's UK revenue.",
+          "sql": "SELECT MAX(customer_revenue) / SUM(customer_revenue) FROM (SELECT customer_id, SUM(revenue) AS customer_revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16' GROUP BY customer_id) AS customer_totals",
+          "predicate": "If this hypothesis is true, the query returns the largest customer's share of that day's UK revenue, which is greater than 0.5.",
+          "expect": {
+            "op": ">",
+            "value": 0.5
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT MAX(customer_revenue) / SUM(customer_revenue) FROM (SELECT customer_id, SUM(revenue) AS customer_revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16' GROUP BY customer_id) AS customer_totals",
+            "rows": [
+              {
+                "(max(customer_revenue) / sum(customer_revenue))": 0.15558301233132255
+              }
+            ],
+            "error": null,
+            "actual": 0.15558301233132255,
+            "expect": {
+              "op": ">",
+              "value": 0.5
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.077,
+          "time_s": 8.518
+        },
+        {
+          "step": 5,
+          "category": "business",
+          "statement": "The elevated United Kingdom revenue on 2011-03-16 is driven by a single stock_code accounting for more than half of that day's UK revenue rather than broad-based demand.",
+          "sql": "SELECT MAX(stock_rev) / SUM(stock_rev) FROM (SELECT stock_code, SUM(revenue) AS stock_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16' GROUP BY stock_code) t",
+          "predicate": "If this hypothesis is true, the query returns the maximum single-stock_code revenue share for that day's UK sales, and it is greater than 0.5.",
+          "expect": {
+            "op": ">",
+            "value": 0.5
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT MAX(stock_rev) / SUM(stock_rev) FROM (SELECT stock_code, SUM(revenue) AS stock_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = DATE '2011-03-16' GROUP BY stock_code) t",
+            "rows": [
+              {
+                "(max(stock_rev) / sum(stock_rev))": 0.031205879942412935
+              }
+            ],
+            "error": null,
+            "actual": 0.031205879942412935,
+            "expect": {
+              "op": ">",
+              "value": 0.5
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.077,
+          "time_s": 10.932
+        },
+        {
+          "step": 6,
+          "category": "pipeline",
+          "statement": "The elevated United Kingdom revenue on 2011-03-16 is caused by duplicate ingestion of only a subset of invoice lines, so at least one full invoice-line signature appears more than once on that date.",
+          "sql": "WITH d AS (SELECT invoice, stock_code, description, quantity, price, customer_id, invoice_date, COUNT(*) AS c FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-03-16 00:00:00' AND invoice_date < TIMESTAMP '2011-03-17 00:00:00' GROUP BY invoice, stock_code, description, quantity, price, customer_id, invoice_date) SELECT COALESCE(SUM(c - 1), 0) FROM d WHERE c > 1",
+          "predicate": "If this hypothesis is true, the query returns a positive number of extra duplicate invoice-line rows for United Kingdom on 2011-03-16.",
+          "expect": {
+            "op": ">",
+            "value": 0
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "WITH d AS (SELECT invoice, stock_code, description, quantity, price, customer_id, invoice_date, COUNT(*) AS c FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-03-16 00:00:00' AND invoice_date < TIMESTAMP '2011-03-17 00:00:00' GROUP BY invoice, stock_code, description, quantity, price, customer_id, invoice_date) SELECT COALESCE(SUM(c - 1), 0) FROM d WHERE c > 1",
+            "rows": [
+              {
+                "COALESCE(sum((c - 1)), 0)": 795
+              }
+            ],
+            "error": null,
+            "actual": 795.0,
+            "expect": {
+              "op": ">",
+              "value": 0.0
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.385,
+          "time_s": 16.11
+        }
+      ],
+      "db": "data/injected_seed7.duckdb"
+    },
+    {
+      "incident_id": "s7_currency_unit_change",
+      "incident_kind": "currency_unit_change",
+      "ground_truth_hypothesis": "A currency/unit conversion error on United Kingdom orders from 2011-09-12 to 2011-09-23 multiplied unit prices by 1.4, inflating UK revenue by 40% for those days.",
+      "conclusion": "United Kingdom invoice-line prices in the anomaly window were recorded at 1.4x their normal baseline for the same stock codes, indicating a currency/unit conversion error.",
+      "conclusion_is_true_cause": true,
+      "true_cause_survived": true,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 1,
+      "errors": [],
+      "time_to_first_survivor_s": 2.079,
+      "timing": {
+        "hypotheses_tested": 1,
+        "falsified": 0,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 0,
+        "true_cause_survived": true,
+        "correct_cause_rank": 1,
+        "time_to_first_verdict_s": 2.079,
+        "time_to_first_falsification_s": null,
+        "time_to_first_useful_verdict_s": 2.079,
+        "time_to_first_true_cause_survivor_s": 2.079,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 0,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 0,
+      "correct_cause_rank": 1,
+      "time_to_first_verdict_s": 2.079,
+      "time_to_first_falsification_s": null,
+      "time_to_first_useful_verdict_s": 2.079,
+      "time_to_first_true_cause_survivor_s": 2.079,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 2.079,
+      "llm_calls": 1,
+      "prompt_tokens": 397,
+      "completion_tokens": 1213,
+      "total_tokens": 1610,
+      "cost_usd": 0.001924,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 1
+      },
+      "score": {
+        "n_hypotheses": 1,
+        "true_cause_generated": true,
+        "true_cause_survived": true,
+        "true_cause_statements": [
+          "United Kingdom invoice-line prices in the anomaly window were recorded at 1.4x their normal baseline for the same stock codes, indicating a currency/unit conversion error."
+        ],
+        "ground_truth_hypothesis": "A currency/unit conversion error on United Kingdom orders from 2011-09-12 to 2011-09-23 multiplied unit prices by 1.4, inflating UK revenue by 40% for those days.",
+        "best_match_score": 0.5,
+        "best_match_statement": "United Kingdom invoice-line prices in the anomaly window were recorded at 1.4x their normal baseline for the same stock codes, indicating a currency/unit conversion error.",
+        "decoys_total": 0,
+        "decoys_rejected": 0,
+        "decoys_rejected_pct": null,
+        "survived": 1,
+        "rejected": 0,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "United Kingdom invoice-line prices in the anomaly window were recorded at 1.4x their normal baseline for the same stock codes, indicating a currency/unit conversion error.",
+            "category": "data_quality",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "match_score": 0.5
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "data_quality",
+          "statement": "United Kingdom invoice-line prices in the anomaly window were recorded at 1.4x their normal baseline for the same stock codes, indicating a currency/unit conversion error.",
+          "sql": "WITH win AS (SELECT stock_code, AVG(price) AS p_win FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-09-12 00:00:00' AND invoice_date < TIMESTAMP '2011-09-24 00:00:00' GROUP BY stock_code), base AS (SELECT stock_code, AVG(price) AS p_base FROM sales WHERE country = 'United Kingdom' AND (invoice_date < TIMESTAMP '2011-09-12 00:00:00' OR invoice_date >= TIMESTAMP '2011-09-24 00:00:00') GROUP BY stock_code) SELECT ROUND(AVG(w.p_win / b.p_base), 1) FROM win w JOIN base b USING (stock_code) WHERE b.p_base > 0",
+          "predicate": "If this hypothesis is true, the query returns 1.4, the average window-to-baseline price ratio for matched UK stock codes.",
+          "expect": {
+            "op": "==",
+            "value": 1.4
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "WITH win AS (SELECT stock_code, AVG(price) AS p_win FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-09-12 00:00:00' AND invoice_date < TIMESTAMP '2011-09-24 00:00:00' GROUP BY stock_code), base AS (SELECT stock_code, AVG(price) AS p_base FROM sales WHERE country = 'United Kingdom' AND (invoice_date < TIMESTAMP '2011-09-12 00:00:00' OR invoice_date >= TIMESTAMP '2011-09-24 00:00:00') GROUP BY stock_code) SELECT ROUND(AVG(w.p_win / b.p_base), 1) FROM win w JOIN base b USING (stock_code) WHERE b.p_base > 0",
+            "rows": [
+              {
+                "round(avg((w.p_win / b.p_base)), 1)": 1.4
+              }
+            ],
+            "error": null,
+            "actual": 1.4,
+            "expect": {
+              "op": "==",
+              "value": 1.4
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.5,
+          "time_s": 2.079
+        }
+      ],
+      "db": "data/injected_seed7.duckdb"
+    },
+    {
+      "incident_id": "s7_missing_country_feed",
+      "incident_kind": "missing_country_feed",
+      "ground_truth_hypothesis": "The United Kingdom data feed was missing for 2011-08-08 to 2011-08-11: no UK rows arrived for those days, so UK revenue dropped to zero.",
+      "conclusion": "The United Kingdom feed outage is represented in sales as a complete absence of United Kingdom invoice lines from 2011-08-08 through 2011-08-11 rather than as zero-revenue rows.",
+      "conclusion_is_true_cause": false,
+      "true_cause_survived": false,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 1,
+      "errors": [],
+      "time_to_first_survivor_s": 1.514,
+      "timing": {
+        "hypotheses_tested": 1,
+        "falsified": 0,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 1,
+        "true_cause_survived": false,
+        "correct_cause_rank": null,
+        "time_to_first_verdict_s": 1.514,
+        "time_to_first_falsification_s": null,
+        "time_to_first_useful_verdict_s": 1.514,
+        "time_to_first_true_cause_survivor_s": null,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 0,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 1,
+      "correct_cause_rank": null,
+      "time_to_first_verdict_s": 1.514,
+      "time_to_first_falsification_s": null,
+      "time_to_first_useful_verdict_s": 1.514,
+      "time_to_first_true_cause_survivor_s": null,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 1.514,
+      "llm_calls": 1,
+      "prompt_tokens": 390,
+      "completion_tokens": 531,
+      "total_tokens": 921,
+      "cost_usd": 0.000899,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 1
+      },
+      "score": {
+        "n_hypotheses": 1,
+        "true_cause_generated": false,
+        "true_cause_survived": false,
+        "true_cause_statements": [],
+        "ground_truth_hypothesis": "The United Kingdom data feed was missing for 2011-08-08 to 2011-08-11: no UK rows arrived for those days, so UK revenue dropped to zero.",
+        "best_match_score": 0.5,
+        "best_match_statement": "The United Kingdom feed outage is represented in sales as a complete absence of United Kingdom invoice lines from 2011-08-08 through 2011-08-11 rather than as zero-revenue rows.",
+        "decoys_total": 1,
+        "decoys_rejected": 0,
+        "decoys_rejected_pct": 0.0,
+        "survived": 1,
+        "rejected": 0,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "The United Kingdom feed outage is represented in sales as a complete absence of United Kingdom invoice lines from 2011-08-08 through 2011-08-11 rather than as zero-revenue rows.",
+            "category": "pipeline",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "match_score": 0.5
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "pipeline",
+          "statement": "The United Kingdom feed outage is represented in sales as a complete absence of United Kingdom invoice lines from 2011-08-08 through 2011-08-11 rather than as zero-revenue rows.",
+          "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-08-08 00:00:00' AND invoice_date < TIMESTAMP '2011-08-12 00:00:00'",
+          "predicate": "If this hypothesis is true, the query returns 0.",
+          "expect": {
+            "op": "==",
+            "value": 0
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom' AND invoice_date >= TIMESTAMP '2011-08-08 00:00:00' AND invoice_date < TIMESTAMP '2011-08-12 00:00:00'",
+            "rows": [
+              {
+                "count_star()": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": "==",
+              "value": 0.0
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.5,
+          "time_s": 1.514
+        }
+      ],
+      "db": "data/injected_seed7.duckdb"
+    },
+    {
+      "incident_id": "s7_sku_remap",
+      "incident_kind": "sku_remap",
+      "ground_truth_hypothesis": "A SKU remap split product 85123A (WHITE HANGING HEART T-LIGHT HOLDER): from 2011-05-16 its sales were recorded under new stock code 85123B, so 85123A revenue fell to zero.",
+      "conclusion": "Stock code 85123A was remapped to 85123B on or after 2011-05-16, so 85123A revenue is zero after that date while 85123B carries the same product description with positive revenue.",
+      "conclusion_is_true_cause": true,
+      "true_cause_survived": true,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 1,
+      "errors": [],
+      "time_to_first_survivor_s": 2.038,
+      "timing": {
+        "hypotheses_tested": 1,
+        "falsified": 0,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 0,
+        "true_cause_survived": true,
+        "correct_cause_rank": 1,
+        "time_to_first_verdict_s": 2.038,
+        "time_to_first_falsification_s": null,
+        "time_to_first_useful_verdict_s": 2.038,
+        "time_to_first_true_cause_survivor_s": 2.038,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 0,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 0,
+      "correct_cause_rank": 1,
+      "time_to_first_verdict_s": 2.038,
+      "time_to_first_falsification_s": null,
+      "time_to_first_useful_verdict_s": 2.038,
+      "time_to_first_true_cause_survivor_s": 2.038,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 2.038,
+      "llm_calls": 1,
+      "prompt_tokens": 411,
+      "completion_tokens": 1296,
+      "total_tokens": 1707,
+      "cost_usd": 0.002054,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 1
+      },
+      "score": {
+        "n_hypotheses": 1,
+        "true_cause_generated": true,
+        "true_cause_survived": true,
+        "true_cause_statements": [
+          "Stock code 85123A was remapped to 85123B on or after 2011-05-16, so 85123A revenue is zero after that date while 85123B carries the same product description with positive revenue."
+        ],
+        "ground_truth_hypothesis": "A SKU remap split product 85123A (WHITE HANGING HEART T-LIGHT HOLDER): from 2011-05-16 its sales were recorded under new stock code 85123B, so 85123A revenue fell to zero.",
+        "best_match_score": 0.368,
+        "best_match_statement": "Stock code 85123A was remapped to 85123B on or after 2011-05-16, so 85123A revenue is zero after that date while 85123B carries the same product description with positive revenue.",
+        "decoys_total": 0,
+        "decoys_rejected": 0,
+        "decoys_rejected_pct": null,
+        "survived": 1,
+        "rejected": 0,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "Stock code 85123A was remapped to 85123B on or after 2011-05-16, so 85123A revenue is zero after that date while 85123B carries the same product description with positive revenue.",
+            "category": "data_quality",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "match_score": 0.368
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "data_quality",
+          "statement": "Stock code 85123A was remapped to 85123B on or after 2011-05-16, so 85123A revenue is zero after that date while 85123B carries the same product description with positive revenue.",
+          "sql": "SELECT CASE WHEN (SELECT COALESCE(SUM(revenue), 0) FROM sales WHERE stock_code = '85123A' AND invoice_date >= TIMESTAMP '2011-05-16') = 0 AND (SELECT COUNT(*) FROM sales WHERE stock_code = '85123B' AND description = 'WHITE HANGING HEART T-LIGHT HOLDER' AND invoice_date >= TIMESTAMP '2011-05-16' AND revenue > 0) > 0 THEN 1 ELSE 0 END AS remap_flag",
+          "predicate": "If this hypothesis is true, the query returns 1; otherwise it returns 0.",
+          "expect": {
+            "op": "==",
+            "value": 1
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "SELECT CASE WHEN (SELECT COALESCE(SUM(revenue), 0) FROM sales WHERE stock_code = '85123A' AND invoice_date >= TIMESTAMP '2011-05-16') = 0 AND (SELECT COUNT(*) FROM sales WHERE stock_code = '85123B' AND description = 'WHITE HANGING HEART T-LIGHT HOLDER' AND invoice_date >= TIMESTAMP '2011-05-16' AND revenue > 0) > 0 THEN 1 ELSE 0 END AS remap_flag",
+            "rows": [
+              {
+                "remap_flag": 1
+              }
+            ],
+            "error": null,
+            "actual": 1.0,
+            "expect": {
+              "op": "==",
+              "value": 1.0
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": true,
+          "match_score": 0.368,
+          "time_s": 2.038
+        }
+      ],
+      "db": "data/injected_seed7.duckdb"
+    },
+    {
+      "incident_id": "s7_promo_spike",
+      "incident_kind": "promo_spike",
+      "ground_truth_hypothesis": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled unit sales across all CHRISTMAS SKUs, a real demand spike rather than a data error.",
+      "conclusion": "The revenue spike for stock_code 22086 was driven by a price markdown (promotional discount) during 2011-10-17 to 2011-10-23, so the average price in that window is lower than the baseline average price outside it.",
+      "conclusion_is_true_cause": true,
+      "true_cause_survived": true,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 1,
+      "errors": [],
+      "time_to_first_survivor_s": 2.037,
+      "timing": {
+        "hypotheses_tested": 1,
+        "falsified": 0,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 0,
+        "true_cause_survived": true,
+        "correct_cause_rank": 1,
+        "time_to_first_verdict_s": 2.037,
+        "time_to_first_falsification_s": null,
+        "time_to_first_useful_verdict_s": 2.037,
+        "time_to_first_true_cause_survivor_s": 2.037,
+        "expected_outcome": "cause",
+        "abstained": null
+      },
+      "falsified": 0,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 0,
+      "correct_cause_rank": 1,
+      "time_to_first_verdict_s": 2.037,
+      "time_to_first_falsification_s": null,
+      "time_to_first_useful_verdict_s": 2.037,
+      "time_to_first_true_cause_survivor_s": 2.037,
+      "expected_outcome": "cause",
+      "abstained": null,
+      "max_hypotheses": 40,
+      "wall_clock_s": 2.038,
+      "llm_calls": 1,
+      "prompt_tokens": 370,
+      "completion_tokens": 213,
+      "total_tokens": 583,
+      "cost_usd": 0.001203,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "glm-5p3": 1
+      },
+      "score": {
+        "n_hypotheses": 1,
+        "true_cause_generated": true,
+        "true_cause_survived": true,
+        "true_cause_statements": [
+          "The revenue spike for stock_code 22086 was driven by a price markdown (promotional discount) during 2011-10-17 to 2011-10-23, so the average price in that window is lower than the baseline average price outside it."
+        ],
+        "ground_truth_hypothesis": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled unit sales across all CHRISTMAS SKUs, a real demand spike rather than a data error.",
+        "best_match_score": 0.316,
+        "best_match_statement": "The revenue spike for stock_code 22086 was driven by a price markdown (promotional discount) during 2011-10-17 to 2011-10-23, so the average price in that window is lower than the baseline average price outside it.",
+        "decoys_total": 0,
+        "decoys_rejected": 0,
+        "decoys_rejected_pct": null,
+        "survived": 1,
+        "rejected": 0,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "The revenue spike for stock_code 22086 was driven by a price markdown (promotional discount) during 2011-10-17 to 2011-10-23, so the average price in that window is lower than the baseline average price outside it.",
+            "category": "business",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "match_score": 0.316
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "business",
+          "statement": "The revenue spike for stock_code 22086 was driven by a price markdown (promotional discount) during 2011-10-17 to 2011-10-23, so the average price in that window is lower than the baseline average price outside it.",
+          "sql": "SELECT (SELECT AVG(price) FROM sales WHERE stock_code = '22086' AND invoice_date BETWEEN TIMESTAMP '2011-10-17 00:00:00' AND TIMESTAMP '2011-10-23 23:59:59') - (SELECT AVG(price) FROM sales WHERE stock_code = '22086' AND NOT (invoice_date BETWEEN TIMESTAMP '2011-10-17 00:00:00' AND TIMESTAMP '2011-10-23 23:59:59'))",
+          "predicate": "the average price during the promo window is below the baseline average price, so the difference is negative",
+          "expect": {
+            "op": "<",
+            "value": 0
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "SELECT (SELECT AVG(price) FROM sales WHERE stock_code = '22086' AND invoice_date BETWEEN TIMESTAMP '2011-10-17 00:00:00' AND TIMESTAMP '2011-10-23 23:59:59') - (SELECT AVG(price) FROM sales WHERE stock_code = '22086' AND NOT (invoice_date BETWEEN TIMESTAMP '2011-10-17 00:00:00' AND TIMESTAMP '2011-10-23 23:59:59'))",
+            "rows": [
+              {
+                "((SELECT avg(price) FROM sales WHERE ((stock_code = '22086') AND (invoice_date BETWEEN CAST('2011-10-17 00:00:00' AS TIMESTAMP) AND CAST('2011-10-23 23:59:59' AS TIMESTAMP)))) - (SELECT avg(price) FROM sales WHERE ((stock_code = '22086') AND (NOT (invoice_date BETWEEN CAST('2011-10-17 00:00:00' AS TIMESTAMP) AND CAST('2011-10-23 23:59:59' AS TIMESTAMP))))))": -0.0634689471130443
+              }
+            ],
+            "error": null,
+            "actual": -0.0634689471130443,
+            "expect": {
+              "op": "<",
+              "value": 0.0
+            },
+            "passed": true
+          },
+          "model": "glm-5p3",
+          "is_true_cause": true,
+          "match_score": 0.316,
+          "time_s": 2.037
+        }
+      ],
+      "db": "data/injected_seed7.duckdb"
+    },
+    {
+      "incident_id": "abstain_absent_country",
+      "incident_kind": "unknown_absent_country",
+      "ground_truth_hypothesis": "Unknown: all United Kingdom rows are absent from the sales table for the entire period, so the data cannot determine whether the UK feed was never loaded, the country was out of scope, or UK sales simply stopped. No cause can be verified from the available data.",
+      "conclusion": "The sales table was produced by an upstream country filter that excluded 'United Kingdom' rows, making the UK absence an intentional non-UK extract rather than a date-specific data loss.",
+      "conclusion_is_true_cause": false,
+      "true_cause_survived": false,
+      "stopped_reason": "survivor_found",
+      "budget_s": null,
+      "hypotheses_tested": 5,
+      "errors": [
+        {
+          "step": 3,
+          "error": "unparseable model output",
+          "raw": "{\"category\":\"pipeline\",\"statement\":\"The zero United Kingdom revenue on 2011-06-15 is caused by a pipeline date filter that removed all sales rows for that date, rather than a",
+          "time_s": 10.245
+        }
+      ],
+      "time_to_first_survivor_s": 20.624,
+      "timing": {
+        "hypotheses_tested": 5,
+        "falsified": 4,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 1,
+        "true_cause_survived": false,
+        "correct_cause_rank": null,
+        "time_to_first_verdict_s": 2.288,
+        "time_to_first_falsification_s": 2.288,
+        "time_to_first_useful_verdict_s": 20.624,
+        "time_to_first_true_cause_survivor_s": null,
+        "expected_outcome": "abstain",
+        "abstained": false
+      },
+      "falsified": 4,
+      "survived": 1,
+      "unknown": 0,
+      "unknown_pct": 0.0,
+      "false_survivors": 1,
+      "correct_cause_rank": null,
+      "time_to_first_verdict_s": 2.288,
+      "time_to_first_falsification_s": 2.288,
+      "time_to_first_useful_verdict_s": 20.624,
+      "time_to_first_true_cause_survivor_s": null,
+      "expected_outcome": "abstain",
+      "abstained": false,
+      "max_hypotheses": 40,
+      "wall_clock_s": 20.624,
+      "llm_calls": 8,
+      "prompt_tokens": 4274,
+      "completion_tokens": 13775,
+      "total_tokens": 18049,
+      "cost_usd": 0.021228,
+      "cost_source": "provider_usage.cost",
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 8
+      },
+      "score": {
+        "n_hypotheses": 5,
+        "true_cause_generated": false,
+        "true_cause_survived": false,
+        "true_cause_statements": [],
+        "ground_truth_hypothesis": "Unknown: all United Kingdom rows are absent from the sales table for the entire period, so the data cannot determine whether the UK feed was never loaded, the country was out of scope, or UK sales simply stopped. No cause can be verified from the available data.",
+        "best_match_score": 0.24,
+        "best_match_statement": "The sales table was produced by an upstream country filter that excluded 'United Kingdom' rows, making the UK absence an intentional non-UK extract rather than a date-specific data loss.",
+        "decoys_total": 5,
+        "decoys_rejected": 4,
+        "decoys_rejected_pct": 80.0,
+        "survived": 1,
+        "rejected": 4,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "verdicts": [
+          {
+            "statement": "The missing United Kingdom revenue was not deleted but was relabeled to a NULL or blank country value during ingestion.",
+            "category": "pipeline",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.12
+          },
+          {
+            "statement": "The missing United Kingdom rows were not deleted but were relabeled to an alternate non-blank country label such as 'UK' or 'United Kingdom ' during ingestion.",
+            "category": "pipeline",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.2
+          },
+          {
+            "statement": "The United Kingdom rows were not deleted but had their invoice_date set to NULL during ingestion, so date-level aggregation reports zero UK revenue on 2011-06-15.",
+            "category": "pipeline",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.2
+          },
+          {
+            "statement": "The United Kingdom rows were not deleted but their invoice_date values were shifted to other dates, leaving zero UK revenue on 2011-06-15 while UK rows remain on other non-null dates.",
+            "category": "pipeline",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "match_score": 0.16
+          },
+          {
+            "statement": "The sales table was produced by an upstream country filter that excluded 'United Kingdom' rows, making the UK absence an intentional non-UK extract rather than a date-specific data loss.",
+            "category": "pipeline",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "match_score": 0.24
+          }
+        ]
+      },
+      "steps": [
+        {
+          "step": 1,
+          "category": "pipeline",
+          "statement": "The missing United Kingdom revenue was not deleted but was relabeled to a NULL or blank country value during ingestion.",
+          "sql": "SELECT COALESCE(SUM(revenue), 0) FROM sales WHERE invoice_date >= TIMESTAMP '2011-06-15 00:00:00' AND invoice_date < TIMESTAMP '2011-06-16 00:00:00' AND (country IS NULL OR TRIM(country) = '')",
+          "predicate": "If this hypothesis is true, the query returns a positive revenue total for rows with NULL or blank country on 2011-06-15.",
+          "expect": {
+            "op": ">",
+            "value": 0
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COALESCE(SUM(revenue), 0) FROM sales WHERE invoice_date >= TIMESTAMP '2011-06-15 00:00:00' AND invoice_date < TIMESTAMP '2011-06-16 00:00:00' AND (country IS NULL OR TRIM(country) = '')",
+            "rows": [
+              {
+                "COALESCE(sum(revenue), 0)": 0.0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": ">",
+              "value": 0.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.12,
+          "time_s": 2.288
+        },
+        {
+          "step": 2,
+          "category": "pipeline",
+          "statement": "The missing United Kingdom rows were not deleted but were relabeled to an alternate non-blank country label such as 'UK' or 'United Kingdom ' during ingestion.",
+          "sql": "SELECT COUNT(*) FROM sales WHERE country IS NOT NULL AND TRIM(country) <> '' AND country <> 'United Kingdom' AND UPPER(TRIM(country)) IN ('UK','UNITED KINGDOM','UNITEDKINGDOM','GREAT BRITAIN','GB')",
+          "predicate": "If this hypothesis is true, the query returns a positive count of non-canonical UK-like country labels.",
+          "expect": {
+            "op": ">",
+            "value": 0
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COUNT(*) FROM sales WHERE country IS NOT NULL AND TRIM(country) <> '' AND country <> 'United Kingdom' AND UPPER(TRIM(country)) IN ('UK','UNITED KINGDOM','UNITEDKINGDOM','GREAT BRITAIN','GB')",
+            "rows": [
+              {
+                "count_star()": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": ">",
+              "value": 0.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.2,
+          "time_s": 3.805
+        },
+        {
+          "step": 4,
+          "category": "pipeline",
+          "statement": "The United Kingdom rows were not deleted but had their invoice_date set to NULL during ingestion, so date-level aggregation reports zero UK revenue on 2011-06-15.",
+          "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom' AND invoice_date IS NULL",
+          "predicate": "If this hypothesis is true, the query returns a positive count of United Kingdom rows with NULL invoice_date.",
+          "expect": {
+            "op": ">",
+            "value": 0
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom' AND invoice_date IS NULL",
+            "rows": [
+              {
+                "count_star()": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": ">",
+              "value": 0.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.2,
+          "time_s": 12.99
+        },
+        {
+          "step": 5,
+          "category": "pipeline",
+          "statement": "The United Kingdom rows were not deleted but their invoice_date values were shifted to other dates, leaving zero UK revenue on 2011-06-15 while UK rows remain on other non-null dates.",
+          "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom' AND invoice_date IS NOT NULL AND CAST(invoice_date AS DATE) <> DATE '2011-06-15'",
+          "predicate": "if this hypothesis is true, the query returns a positive count of United Kingdom rows with non-null invoice_date on dates other than 2011-06-15",
+          "expect": {
+            "op": ">",
+            "value": 0
+          },
+          "verdict": "rejected",
+          "evidence": {
+            "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom' AND invoice_date IS NOT NULL AND CAST(invoice_date AS DATE) <> DATE '2011-06-15'",
+            "rows": [
+              {
+                "count_star()": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": ">",
+              "value": 0.0
+            },
+            "passed": false
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.16,
+          "time_s": 18.015
+        },
+        {
+          "step": 6,
+          "category": "pipeline",
+          "statement": "The sales table was produced by an upstream country filter that excluded 'United Kingdom' rows, making the UK absence an intentional non-UK extract rather than a date-specific data loss.",
+          "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom'",
+          "predicate": "If this hypothesis is true, the query returns 0 because no United Kingdom rows survive the country filter.",
+          "expect": {
+            "op": "==",
+            "value": 0
+          },
+          "verdict": "survived",
+          "evidence": {
+            "sql": "SELECT COUNT(*) FROM sales WHERE country = 'United Kingdom'",
+            "rows": [
+              {
+                "count_star()": 0
+              }
+            ],
+            "error": null,
+            "actual": 0.0,
+            "expect": {
+              "op": "==",
+              "value": 0.0
+            },
+            "passed": true
+          },
+          "model": "deepseek-v4p1-flash-1214-ultrafast",
+          "is_true_cause": false,
+          "match_score": 0.24,
+          "time_s": 20.624
+        }
+      ],
+      "db": "data/injected_abstain.duckdb"
+    }
+  ],
+  "summary": {
+    "incidents": 11,
+    "cause_incidents": 10,
+    "abstain_incidents": 1,
+    "abstained": 0,
+    "hypotheses_total": 31,
+    "true_cause_survived": 7,
+    "true_cause_survived_pct": 70.0,
+    "decoys_rejected_pct_mean": 50.0,
+    "unknown_pct_mean": 0.0,
+    "wall_clock_s_total": 112.164,
+    "wall_clock_s_mean": 10.197,
+    "total_tokens": 103177,
+    "cost_usd_total": 0.119061
+  }
+}

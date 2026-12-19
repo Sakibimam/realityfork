@@ -154,7 +154,43 @@ def main() -> None:
              "wall_clock_s": 0.0, "llm_calls": 0}
     sm_a = summarize_arm(inc_a, arm_a)
     assert sm_a["abstain_correct"] is True and sm_a["miss"] is False and sm_a["time_to_first_sql_supported_correct_conclusion_s"] == 0.0
+
+    # Work cap: an arm that reaches the token or dollar cap stops and reports incomplete.
+    import asyncio
+    from eval import frozen_race as fr
+    from realityfork.tournament.llm import Usage
+    assert fr._cap_reached(Usage(total=100, cost_usd=0.0), 100, 1.0)
+    assert fr._cap_reached(Usage(total=1, cost_usd=0.2), 1000, 0.2)
+    assert not fr._cap_reached(Usage(total=99, cost_usd=0.19), 100, 0.2)
+    con3 = duckdb_connect()
+    con3.execute(
+        "CREATE TABLE sales(invoice VARCHAR, stock_code VARCHAR, description VARCHAR, quantity BIGINT, "
+        "invoice_date TIMESTAMP, price DOUBLE, customer_id DOUBLE, country VARCHAR, revenue DOUBLE)"
+    )
+    con3.execute("INSERT INTO sales VALUES ('1','A','x',1,TIMESTAMP '2011-03-25','1',1,'United Kingdom',1)")
+    inc_cap = {"id": "x", "expected_outcome": "cause", "kind": "duplicate_ingestion",
+               "ground_truth_hypothesis": "Duplicate ingestion on 2011-03-25"}
+    anomaly_cap = {"id": "x", "metric": "revenue", "dimension": "country", "value": "United Kingdom",
+                   "date": "2011-03-25", "start": "2011-03-25", "end": "2011-03-25", "observed": 2.0, "expected": 1.0, "z": 3.0}
+    cands = [{"id": f"c{i:02d}", "category": "data quality", "statement": f"duplicate row hypothesis {i}"} for i in range(1, 6)]
+    orig_compile = fr.compile_hypothesis
+
+    async def stub_compile(client, hypothesis, anomaly, schema, sem, terse=False):
+        return [], Usage(prompt=40, completion=10, total=50, cost_usd=0.05)
+
+    fr.compile_hypothesis = stub_compile
+    try:
+        cap_arm = asyncio.run(fr.run_arm(con3, inc_cap, anomaly_cap, cands, 1, token_cap=120, dollar_cap=10.0))
+    finally:
+        fr.compile_hypothesis = orig_compile
+    assert cap_arm["incomplete"] is True and cap_arm["incomplete_reason"] == "work_cap", cap_arm
+    assert cap_arm["processed"] < len(cands) and cap_arm["cap_exceeded"] is True
     print("eval selfcheck OK")
+
+
+def duckdb_connect():
+    import duckdb
+    return duckdb.connect()
 
 
 if __name__ == "__main__":

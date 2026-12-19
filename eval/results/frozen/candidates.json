@@ -1,0 +1,2460 @@
+{
+  "method": "frozen_candidates",
+  "model": "auto",
+  "n_requested": 40,
+  "incidents": [
+    {
+      "incident_id": "duplicate_ingestion",
+      "kind": "duplicate_ingestion",
+      "db": "data/injected.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "duplicate_ingestion",
+        "metric": "revenue",
+        "dimension": "country",
+        "value": "United Kingdom",
+        "date": "2011-03-25",
+        "start": "2011-03-25",
+        "end": "2011-03-25",
+        "observed": 48440.34,
+        "expected": 17249.63,
+        "z": 10.19,
+        "description": "All 1386 invoice lines dated 2011-03-25 were ingested twice (duplicate load), doubling reported revenue for that day."
+      },
+      "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-25 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-25.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "pipeline",
+          "statement": "An ETL retry re-ingested the entire United Kingdom invoice batch for 2011-03-25, so the same invoice numbers and line items were loaded twice and doubled that day's UK revenue."
+        },
+        {
+          "id": "c02",
+          "category": "pipeline",
+          "statement": "A deduplication failure in the UK source load left duplicate sales rows for the same invoice, stock_code, and invoice_date on 2011-03-25, inflating revenue without adding new invoices."
+        },
+        {
+          "id": "c03",
+          "category": "pipeline",
+          "statement": "A join fan-out against a lookup table with duplicate stock_code keys multiplied UK sales line items for affected products on 2011-03-25, producing extra revenue rows for those stock_codes."
+        },
+        {
+          "id": "c04",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion shifted late-evening United Kingdom transactions from 2011-03-24 into 2011-03-25, concentrating two days of UK revenue on the 25th and depressing the 24th."
+        },
+        {
+          "id": "c05",
+          "category": "data quality",
+          "statement": "The 2011-03-25 UK invoices were ingested twice, producing exact duplicate rows (same invoice, stock_code, quantity, price, invoice_date), roughly doubling that day's UK revenue."
+        },
+        {
+          "id": "c06",
+          "category": "data quality",
+          "statement": "An ingestion replay re-inserted line items for UK invoices dated 2011-03-25 with a different price or quantity, so duplicates are not row-identical but share invoice + stock_code + invoice_date."
+        },
+        {
+          "id": "c07",
+          "category": "data quality",
+          "statement": "A single large UK invoice on 2011-03-25 was duplicated at the invoice level, inflating revenue via many repeated line items for one customer_id on that date."
+        },
+        {
+          "id": "c08",
+          "category": "data quality",
+          "statement": "Duplicate rows on 2011-03-25 affect only non-product stock_codes (e.g., POST, M, D) for the UK, so service/manual-adjustment lines were double-counted into revenue."
+        },
+        {
+          "id": "c09",
+          "category": "data quality",
+          "statement": "A batch replay on 2011-03-25 duplicated United Kingdom invoice line rows so identical combinations of invoice, stock_code, quantity, price, and revenue appear more than once, causing those UK invoices to be double-counted in revenue."
+        },
+        {
+          "id": "c10",
+          "category": "data quality",
+          "statement": "Non-product or internal stock codes such as POST, M, D, or manual-adjustment codes were posted to United Kingdom invoices on 2011-03-25 with large quantities or prices and are being included in the revenue total."
+        },
+        {
+          "id": "c11",
+          "category": "data quality",
+          "statement": "Return or cancellation lines for the United Kingdom on 2011-03-25 were miscoded with positive quantity or without the cancellation sign, so they added revenue instead of reducing it."
+        },
+        {
+          "id": "c12",
+          "category": "data quality",
+          "statement": "A price unit or decimal-placement error on one or more United Kingdom line items dated 2011-03-25, such as pence entered as pounds or a per-100-unit price not divided, created outlier revenue per unit compared with the same stock_code\u2019s historical prices."
+        },
+        {
+          "id": "c13",
+          "category": "pipeline",
+          "statement": "An ETL retry on 2011-03-25 reloaded the United Kingdom invoice batch for that date, so affected UK invoices appear multiple times with the same invoice number and invoice_date and their revenue is counted more than once."
+        },
+        {
+          "id": "c14",
+          "category": "pipeline",
+          "statement": "A join fan-out in the pipeline against a non-unique United Kingdom customer or product lookup multiplied 2011-03-25 UK sales rows, producing multiple rows per invoice and stock_code with identical quantity and price and inflating revenue."
+        },
+        {
+          "id": "c15",
+          "category": "pipeline",
+          "statement": "A late-arriving backfill of United Kingdom records from earlier dates was stamped with invoice_date 2011-03-25 during loading, so historical UK revenue for affected stock_codes was appended to the anomaly date."
+        },
+        {
+          "id": "c16",
+          "category": "definitional",
+          "statement": "On 2011-03-25 the United Kingdom revenue metric is reported gross by excluding negative-quantity return/cancellation lines instead of netting them, inflating UK revenue relative to the net definition."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "On 2011-03-25 United Kingdom revenue includes non-product stock_code lines such as POST, M, and D (postage/manual adjustments) that are excluded from the baseline revenue definition, inflating the UK total."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "On 2011-03-25 certain customer_id records were reassigned to country='United Kingdom' in the sales rows, moving invoices that previously belonged to non-UK countries into the UK revenue aggregate."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "On 2011-03-25 United Kingdom revenue is aggregated at raw sales-row grain without deduplicating repeated invoice/stock_code/price lines, so duplicated invoice line items are counted as separate revenue."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "On 2011-03-25 in the United Kingdom, the revenue definition included non-product stock_code lines (e.g., POST, M, D, shipping/tax/adjustment charges) that are excluded from the baseline, adding enough non-merchandise revenue to raise UK revenue to 48,440.34; test by summing revenue for UK rows on that date where stock_code is in the non-product code set and comparing with adjacent UK days."
+        },
+        {
+          "id": "c21",
+          "category": "definitional",
+          "statement": "On 2011-03-25 in the United Kingdom, the metric was computed as gross positive-line revenue rather than net revenue, so negative-quantity return/cancellation rows were omitted instead of netted; test by summing revenue for UK rows on that date with quantity < 0 and checking whether adding it back reconciles to expected 17,249.63."
+        },
+        {
+          "id": "c22",
+          "category": "definitional",
+          "statement": "On 2011-03-25, United Kingdom revenue was calculated after applying a currency conversion factor to GBP prices (or applying the conversion twice), scaling UK line revenue by roughly 2.8x versus the baseline; test by comparing revenue per unit for the same stock_code on that date against adjacent UK dates and checking for a constant multiplicative ratio."
+        },
+        {
+          "id": "c23",
+          "category": "definitional",
+          "statement": "On 2011-03-25, the aggregation grain for United Kingdom revenue changed so invoice-level charges (shipping/tax/discount) were joined to every line item and counted once per line rather than once per invoice, inflating UK revenue; test by comparing sum(revenue) per invoice and line counts for UK invoices on that date against prior weeks and checking for repeated invoice-level amounts across lines."
+        },
+        {
+          "id": "c24",
+          "category": "business",
+          "statement": "A single large wholesale invoice from one UK customer on 2011-03-25 drives the revenue spike, with the excess concentrated in one invoice number and a few high-quantity line items."
+        },
+        {
+          "id": "c25",
+          "category": "business",
+          "statement": "A broad UK promotional campaign on 2011-03-25 raises revenue across many invoices, customers, and stock codes rather than one order, visible as a higher count of distinct invoices/customers and elevated unit volumes versus adjacent days."
+        },
+        {
+          "id": "c26",
+          "category": "business",
+          "statement": "A UK price increase or bulk price adjustment on 2011-03-25 inflates revenue per unit for high-volume stock codes without a matching quantity increase, detectable by comparing average price and quantity per stock_code to the prior week."
+        },
+        {
+          "id": "c27",
+          "category": "business",
+          "statement": "A product launch or newly introduced UK stock_code on 2011-03-25 contributes concentrated revenue from SKUs with no prior sales history, detectable by isolating stock_codes first appearing that date and ranking their revenue contribution."
+        },
+        {
+          "id": "c28",
+          "category": "business",
+          "statement": "A single UK wholesale customer placed an unusually large one-day order on 2011-03-25, so UK revenue spikes because one customer_id contributes a disproportionate share of that date's revenue; test by ranking customer_id revenue on 2011-03-25 versus adjacent days."
+        },
+        {
+          "id": "c29",
+          "category": "business",
+          "statement": "A UK-wide promotion or campaign on 2011-03-25 increased basket size across many invoices, producing broad revenue uplift across multiple stock_codes rather than one customer; test by comparing distinct invoices, customers, and stock_codes per invoice on that date to baseline."
+        },
+        {
+          "id": "c30",
+          "category": "business",
+          "statement": "A temporary price increase on high-volume UK stock_codes sold on 2011-03-25 raised revenue without a matching quantity surge; test by comparing price and quantity for the top revenue stock_codes on 2011-03-25 against the prior 7-day average."
+        },
+        {
+          "id": "c31",
+          "category": "business",
+          "statement": "A product launch or restock of a high-value UK stock_code on 2011-03-25 generated concentrated revenue from a newly appearing or previously low-volume product; test by finding stock_codes whose 2011-03-25 UK revenue is far above their trailing baseline and checking first/last sale dates."
+        },
+        {
+          "id": "c32",
+          "category": "seasonality",
+          "statement": "The last Friday of the month is the UK trade-customer payday restocking cycle, so 2011-03-25 (final Friday of March) concentrates UK wholesale replenishment orders into a single day and inflates United Kingdom revenue well above a generic-day expectation."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "UK customers pulled orders forward into the final week of March ahead of the 31 March quarter-end and the 5 April UK tax-year boundary, bunching United Kingdom revenue onto Friday 2011-03-25 rather than spreading it across early April."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "With Easter 2011 falling late (24 April), UK retailers placed their spring/Easter gift and decoration buying in the last week of March, so seasonal pre-Easter stocking by United Kingdom customers peaks on 2011-03-25."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "Friday is the structural weekly peak for United Kingdom ordering (pre-weekend replenishment by trade accounts), so the 2011-03-25 United Kingdom total reflects genuine day-of-week seasonality that a weekday-agnostic expected baseline understates."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "The 2011-03-25 UK revenue spike is a payday-cycle effect: the 25th is the last Friday of March and a common UK monthly payday, so UK customers concentrate large replenishment orders on that date; test by comparing UK daily revenue on the 25th across months and on Fridays, controlling for invoice count and customer_id."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "The spike reflects a quarter-end/fiscal-year budget-flush seasonality in the United Kingdom, where wholesale customers accelerate Q1 purchases into the final week of March; test by comparing UK daily revenue for 2011-03-21 through 2011-03-31 against the same window in other quarters and against non-quarter-end Fridays."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "The spike is driven by pre-Easter/spring seasonal restocking in the United Kingdom ahead of the late Easter on 2011-04-24, with retailers ordering spring and Easter merchandise on 2011-03-25; test by aggregating UK revenue on that date for descriptions containing Easter, spring, garden, or related stock_codes and comparing their share to adjacent March days."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "The spike is a pre-Mothering Sunday gift-procurement effect in the United Kingdom, as Mothering Sunday fell on 2011-04-03 and UK gift/novelty buyers placed dispatch-deadline orders on 2011-03-25; test by isolating UK revenue on that date for gift, novelty, and decorative descriptions and comparing it with the same product mix in the prior and following weeks."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 82.795,
+        "prompt": 6708,
+        "completion": 11984,
+        "total": 18692,
+        "cost_usd": 0.020423
+      },
+      "metric": "revenue",
+      "dimension": "country",
+      "value": "United Kingdom",
+      "start": "2011-03-25",
+      "end": "2011-03-25",
+      "params": {
+        "rows_duplicated": 1386
+      },
+      "description": "All 1386 invoice lines dated 2011-03-25 were ingested twice (duplicate load), doubling reported revenue for that day."
+    },
+    {
+      "incident_id": "currency_unit_change",
+      "kind": "currency_unit_change",
+      "db": "data/injected.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "currency_unit_change",
+        "metric": "revenue",
+        "dimension": "country",
+        "value": "United Kingdom",
+        "date": "2011-09-20",
+        "start": "2011-09-12",
+        "end": "2011-09-23",
+        "observed": 148965.64,
+        "expected": 23943.23,
+        "z": 8.65,
+        "description": "United Kingdom prices between 2011-09-12 and 2011-09-23 were recorded 1.4x their true value (currency/unit conversion error), inflating UK revenue by 40%."
+      },
+      "ground_truth_hypothesis": "A currency/unit conversion error on United Kingdom orders from 2011-09-12 to 2011-09-23 multiplied unit prices by 1.4, inflating UK revenue by 40% for those days.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "pipeline",
+          "statement": "An ETL retry or duplicate batch load on 2011-09-20 inserted a second copy of United Kingdom invoice line items sharing the same invoice number and invoice_date, inflating UK revenue for that date."
+        },
+        {
+          "id": "c02",
+          "category": "pipeline",
+          "statement": "A timezone/date-boundary shift in the pipeline assigned United Kingdom transactions from late 2011-09-19 or early 2011-09-21 to 2011-09-20, concentrating adjacent-day UK revenue into the anomalous date."
+        },
+        {
+          "id": "c03",
+          "category": "pipeline",
+          "statement": "A partial load or truncation of earlier UK batches caused late-arriving United Kingdom records from 2011-09-18 through 2011-09-19 to be backfilled with invoice_date 2011-09-20, stacking multiple days of UK revenue onto one date."
+        },
+        {
+          "id": "c04",
+          "category": "pipeline",
+          "statement": "A join or deduplication-step failure in the pipeline duplicated United Kingdom sales rows for a subset of invoices or stock codes on 2011-09-20, multiplying their revenue contribution without changing the underlying transactions."
+        },
+        {
+          "id": "c05",
+          "category": "data quality",
+          "statement": "Duplicate invoice line rows: a subset of United Kingdom invoices dated 2011-09-20 was loaded more than once, so repeated invoice/stock_code/quantity/price rows inflate the day's revenue; test by counting duplicate invoice-stock_code-price combinations for UK on that date."
+        },
+        {
+          "id": "c06",
+          "category": "data quality",
+          "statement": "Currency/unit price error: for United Kingdom line items on 2011-09-20, a subset of prices was entered in a different unit such as pence/cents or per-pack instead of per-unit, inflating revenue; test by comparing price distributions and revenue per stock_code against adjacent UK days."
+        },
+        {
+          "id": "c07",
+          "category": "data quality",
+          "statement": "Outlier price or quantity data-entry error: one or a few United Kingdom line items on 2011-09-20 carry an extreme price or quantity, such as an extra zero or mis-keyed decimal, that dominates the day's revenue; test by ranking line-level revenue contributions and checking price/quantity z-scores."
+        },
+        {
+          "id": "c08",
+          "category": "data quality",
+          "statement": "Internal/test stock codes leaking into totals: non-product stock codes such as POST, M, D, or other internal codes were included as revenue-bearing United Kingdom line items on 2011-09-20, adding artificial revenue; test by summing revenue for non-product stock_code values on that date."
+        },
+        {
+          "id": "c09",
+          "category": "data quality",
+          "statement": "Duplicate invoice ingestion/replay on 2011-09-20 for United Kingdom causes multiple sales rows sharing the same invoice number and invoice_date to be counted, inflating revenue versus distinct invoices."
+        },
+        {
+          "id": "c10",
+          "category": "data quality",
+          "statement": "A currency/unit conversion error on United Kingdom invoices dated 2011-09-20 records one or more line-item prices in pence/cents rather than pounds, multiplying their revenue by roughly 100 for the affected stock_code(s)."
+        },
+        {
+          "id": "c11",
+          "category": "data quality",
+          "statement": "Non-product or internal stock codes such as POST, M, or D on United Kingdom invoices dated 2011-09-20 carry large positive quantities or prices and leak into revenue totals."
+        },
+        {
+          "id": "c12",
+          "category": "data quality",
+          "statement": "A corrupt or outlier price field on a single United Kingdom line item dated 2011-09-20 (for example a decimal shift or mis-scaled price for one stock_code) produces an abnormally large revenue contribution."
+        },
+        {
+          "id": "c13",
+          "category": "pipeline",
+          "statement": "An ETL retry after a partial load for 2011-09-20 inserted a second copy of United Kingdom invoice lines for that date, inflating UK revenue through duplicate invoice-line rows; test by counting duplicate (invoice, stock_code, quantity, price) keys and comparing UK row counts and revenue on 2011-09-20 to adjacent days."
+        },
+        {
+          "id": "c14",
+          "category": "pipeline",
+          "statement": "A join or dedup failure in the country/customer enrichment step fanned out United Kingdom sales rows on 2011-09-20, multiplying invoice lines by matching dimension rows; test by comparing raw line counts per invoice against distinct stock_code counts and checking for repeated invoice+stock_code+price rows."
+        },
+        {
+          "id": "c15",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion during the load shifted United Kingdom invoices from late 2011-09-19 and early 2011-09-21 into 2011-09-20, concentrating multiple days of UK revenue onto one date; test by examining hourly timestamp distribution around 2011-09-20 and comparing UK revenue on 2011-09-19, 2011-09-20, and 2011-09-21."
+        },
+        {
+          "id": "c16",
+          "category": "pipeline",
+          "statement": "A late-arriving backfill batch loaded older United Kingdom invoices with invoice_date overwritten or truncated to the 2011-09-20 load date, inflating that day's UK revenue; test by searching for UK invoice numbers on 2011-09-20 whose invoice ranges or customer/stock patterns belong to earlier periods and checking whether they appear on earlier dates."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "On 2011-09-20, United Kingdom sales were recorded in a different currency unit (e.g., EUR or minor units) without conversion, inflating UK revenue by roughly the observed/expected ratio of ~6.2x compared with adjacent days."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "On 2011-09-20, United Kingdom revenue included non-product carriage/tax/adjustment lines with stock_code in ('POST','M','D') that are excluded from the expected baseline, increasing UK revenue on that date."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "On 2011-09-20, United Kingdom revenue was computed gross before netting negative-quantity return/cancellation rows, whereas the expected value is net of returns, so a large UK return/cancellation that day was omitted from the observed figure."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "On 2011-09-20, United Kingdom revenue was aggregated at invoice-line grain without deduplicating a duplicated invoice (same invoice number and invoice_date), so the duplicated UK invoice rows were double-counted in the observed revenue."
+        },
+        {
+          "id": "c21",
+          "category": "business",
+          "statement": "On 2011-09-20 in the United Kingdom, a single wholesale invoice from one customer accounted for most of the revenue spike, with high-quantity line items concentrated in that invoice."
+        },
+        {
+          "id": "c22",
+          "category": "business",
+          "statement": "On 2011-09-20, a UK-wide promotional campaign drove a broad uplift across many UK invoices and customers rather than being concentrated in one order."
+        },
+        {
+          "id": "c23",
+          "category": "business",
+          "statement": "On 2011-09-20, a price increase or repricing on a high-volume UK stock_code raised revenue per unit above its historical UK price, inflating revenue for that product."
+        },
+        {
+          "id": "c24",
+          "category": "business",
+          "statement": "On 2011-09-20, a newly launched or restocked high-value UK product generated a concentrated revenue spike in a stock_code that had little or no UK sales before that date."
+        },
+        {
+          "id": "c25",
+          "category": "definitional",
+          "statement": "On 2011-09-20 the United Kingdom line items were recorded with prices in a foreign currency (e.g. EUR or USD) that were not converted to GBP, so revenue = quantity*price is inflated by the FX factor; test by comparing price per stock_code for UK on 2011-09-20 against the same stock_codes on adjacent dates and checking for a constant multiplicative ratio."
+        },
+        {
+          "id": "c26",
+          "category": "definitional",
+          "statement": "The 2011-09-20 United Kingdom rows are a duplicate load in which the same invoices appear multiple times (extra rows sharing invoice number and invoice_date), so summing line items multiplies revenue; test by counting rows per invoice and recomputing revenue after deduplicating on invoice, stock_code, and invoice_date."
+        },
+        {
+          "id": "c27",
+          "category": "definitional",
+          "statement": "Revenue for the United Kingdom on 2011-09-20 includes non-product charge lines (stock_code POST, M, D, or similar postage/manual adjustment codes) that are normally excluded from the revenue definition, adding a large one-off amount; test by filtering out non-product stock_codes and re-summing UK revenue for that date."
+        },
+        {
+          "id": "c28",
+          "category": "definitional",
+          "statement": "A large invoice belonging to a non-UK customer was reassigned to country='United Kingdom' on 2011-09-20, concentrating non-UK revenue into the UK dimension; test by checking customer_id country history and identifying any single invoice on that date whose customer's prior country was not United Kingdom."
+        },
+        {
+          "id": "c29",
+          "category": "business",
+          "statement": "A UK-wide promotion or campaign on 2011-09-20 produced a broad-based revenue spike across many UK invoices and customers rather than one dominant order, testable by comparing distinct invoice/customer counts and product breadth for UK sales on that date against adjacent UK days."
+        },
+        {
+          "id": "c30",
+          "category": "business",
+          "statement": "A single large UK wholesale buyer placed one unusually large order on 2011-09-20, concentrating the excess revenue in one customer_id/invoice with high-quantity line items, testable by ranking UK invoices and customers on that date and measuring their share of total UK revenue."
+        },
+        {
+          "id": "c31",
+          "category": "business",
+          "statement": "A temporary UK price increase or price correction on 2011-09-20 raised unit prices across many UK line items, so average price per unit is elevated while quantity is near baseline, testable by comparing mean/median price and quantity for UK sales on that date versus surrounding days."
+        },
+        {
+          "id": "c32",
+          "category": "business",
+          "statement": "A high-value product launch or bulk listing in the UK on 2011-09-20 made a small set of stock_code values account for most of the excess revenue, testable by ranking stock_code revenue contributions on that date and checking whether those codes were absent or low-volume before 2011-09-20."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "UK revenue on 2011-09-20 is inflated by an annual late-September pre-Christmas restocking wave in which UK wholesale customers place bulk orders for Christmas/lighting products, so high-quantity lines with descriptions containing 'CHRISTMAS' or 'LIGHT' should concentrate on that date and in the same late-September window in other years."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "The spike reflects a recurring autumn back-to-school/office replenishment peak in the UK, where high-quantity stationery/office product lines are ordered in mid-to-late September, making 2011-09-20 an extreme day within that seasonal product-category surge."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "The anomaly is a monthly payday-cycle effect: UK customers place larger orders around the 20th of the month after payroll, so 2011-09-20 (day 20) should show higher UK revenue than non-20th days and similar day-20 peaks in other months."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "The date is an extreme Tuesday in a weekly UK ordering cycle: UK customers batch replenishment invoices early in the week after weekend/Monday cutoffs, so Tuesdays have systematically higher UK revenue and 2011-09-20 is a Tuesday outlier driven by large multi-line invoices."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "The United Kingdom revenue spike on 2011-09-20 is a pre-Christmas wholesale stock-up, with the excess concentrated in Christmas/gift/lighting stock_codes and large positive quantities rather than spread evenly across all UK products."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "The United Kingdom spike on 2011-09-20 reflects a recurring Tuesday invoicing-batching effect, where weekend and Monday orders are posted together, so UK daily revenue and invoice/line-item counts should be systematically elevated on Tuesdays relative to other weekdays."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "The United Kingdom spike on 2011-09-20 is driven by a monthly mid-month payday/settlement cycle, so similar UK revenue surges should recur around the 20th in other months and be concentrated among customers whose order dates cluster near that day."
+        },
+        {
+          "id": "c40",
+          "category": "seasonality",
+          "statement": "The United Kingdom spike on 2011-09-20 marks a mid-September seasonal level shift as wholesale buyers transition to autumn/winter assortment, so UK revenue should remain elevated across a multi-day window around that date and shift toward autumn/winter product descriptions."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 24.051,
+        "prompt": 6712,
+        "completion": 11545,
+        "total": 18257,
+        "cost_usd": 0.018352
+      },
+      "metric": "revenue",
+      "dimension": "country",
+      "value": "United Kingdom",
+      "start": "2011-09-12",
+      "end": "2011-09-23",
+      "params": {
+        "country": "United Kingdom",
+        "price_factor": 1.4
+      },
+      "description": "United Kingdom prices between 2011-09-12 and 2011-09-23 were recorded 1.4x their true value (currency/unit conversion error), inflating UK revenue by 40%."
+    },
+    {
+      "incident_id": "missing_country_feed",
+      "kind": "missing_country_feed",
+      "db": "data/injected.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "missing_country_feed",
+        "metric": "revenue",
+        "dimension": "country",
+        "value": "United Kingdom",
+        "date": "2011-07-07",
+        "start": "2011-07-04",
+        "end": "2011-07-07",
+        "observed": 0.0,
+        "expected": 30069.48,
+        "z": -4.69,
+        "description": "The United Kingdom feed was missing from 2011-07-04 to 2011-07-07 (7714 rows absent), so UK revenue reads zero for those days."
+      },
+      "ground_truth_hypothesis": "The United Kingdom data feed was missing for 2011-07-04 to 2011-07-07: no UK rows arrived for those days, so UK revenue dropped to zero.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "data quality",
+          "statement": "On 2011-07-07 the country feed for United Kingdom was nulled or overwritten (e.g., NULL, blank, or 'Unspecified') for all UK invoices, so the country='United Kingdom' slice aggregates to 0.0; test by counting rows on that date grouped by country and null/blank country."
+        },
+        {
+          "id": "c02",
+          "category": "data quality",
+          "statement": "A timestamp parsing or ingestion replay shifted the invoice_date of United Kingdom transactions from 2011-07-07 to an adjacent or default date (e.g., 2011-07-06/08 or epoch), leaving the UK slice on 2011-07-07 empty; test by comparing UK daily revenue around the date and checking invoice_date ranges for invoices with 2011-07-07 content."
+        },
+        {
+          "id": "c03",
+          "category": "data quality",
+          "statement": "All United Kingdom rows dated 2011-07-07 are return/cancellation lines with negative quantity or C-prefixed invoices whose revenue exactly offsets positive lines, netting to 0.0; test by summing revenue separately for quantity>0 and quantity<0 and counting C-prefixed invoices on that date."
+        },
+        {
+          "id": "c04",
+          "category": "data quality",
+          "statement": "The price field for United Kingdom lines on 2011-07-07 was zeroed or corrupted during load, so revenue=quantity*price computes to 0.0 despite nonzero quantities; test by counting UK rows with price=0 and quantity<>0 on that date."
+        },
+        {
+          "id": "c05",
+          "category": "pipeline",
+          "statement": "A missing United Kingdom source partition/feed for 2011-07-07 caused zero UK rows to be loaded for that date while other countries' rows for 2011-07-07 remain present; test with SELECT country, COUNT(*), SUM(revenue) FROM sales WHERE CAST(invoice_date AS DATE)='2011-07-07' GROUP BY country and compare UK row counts to adjacent dates."
+        },
+        {
+          "id": "c06",
+          "category": "pipeline",
+          "statement": "A partial or truncated load of the 2011-07-07 batch stopped before United Kingdom invoices were ingested, leaving only a subset of invoices or stock_code lines for that date; test by comparing UK row counts, distinct invoices, and max invoice_date on 2011-07-07 against 2011-07-06 and 2011-07-08 and checking whether loaded invoices form a prefix of the day."
+        },
+        {
+          "id": "c07",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion shifted United Kingdom timestamps for 2011-07-07 into 2011-07-06 or 2011-07-08 during ETL, making UK revenue zero on 2011-07-07 but elevated on an adjacent date; test UK daily revenue and hourly invoice distribution across 2011-07-06 through 2011-07-08 for a one-day offset."
+        },
+        {
+          "id": "c08",
+          "category": "pipeline",
+          "statement": "An ETL retry, dedup, or country-join step dropped United Kingdom rows for 2011-07-07, for example by deleting them as duplicates or failing the country lookup, leaving no UK revenue for the date; test for duplicate invoice/stock_code rows, null or unknown country values, and whether UK invoice numbers from adjacent days appear under another country or are absent."
+        },
+        {
+          "id": "c09",
+          "category": "data quality",
+          "statement": "An ingestion/load gap omitted all United Kingdom sales rows dated 2011-07-07, so the UK revenue aggregate for that date is zero; test by counting UK rows on 2011-07-07 and checking whether adjacent dates contain the missing invoice sequence."
+        },
+        {
+          "id": "c10",
+          "category": "data quality",
+          "statement": "On 2011-07-07 the country field for United Kingdom transactions was corrupted to NULL, blank, 'GB', or a whitespace variant, so exact 'United Kingdom' filtering returns zero; test distinct country values and NULL counts for that date."
+        },
+        {
+          "id": "c11",
+          "category": "data quality",
+          "statement": "A currency/unit conversion error set price or revenue to zero/NULL for all United Kingdom line items on 2011-07-07 despite nonzero quantities, making UK revenue zero; test UK rows on that date for quantity <> 0 with price = 0 or NULL."
+        },
+        {
+          "id": "c12",
+          "category": "data quality",
+          "statement": "Miscoded return/cancellation rows for United Kingdom on 2011-07-07 carry negative quantities/revenue that exactly offset the day's positive UK sales, netting the aggregate to zero; test positive versus negative revenue and cancellation stock codes for UK on that date."
+        },
+        {
+          "id": "c13",
+          "category": "pipeline",
+          "statement": "A missing or delayed United Kingdom source feed for 2011-07-07 caused zero UK sales rows to be loaded for that date, while other countries' rows for the same date were loaded normally."
+        },
+        {
+          "id": "c14",
+          "category": "pipeline",
+          "statement": "A partial load or truncation of the 2011-07-07 batch stopped before the United Kingdom partition was written, leaving UK revenue at 0 for that date and potentially reducing total row counts for the batch."
+        },
+        {
+          "id": "c15",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion shifted United Kingdom invoice timestamps from 2011-07-07 into 2011-07-06 or 2011-07-08, moving UK revenue off the anomaly date rather than deleting it."
+        },
+        {
+          "id": "c16",
+          "category": "pipeline",
+          "statement": "An ETL join or deduplication failure dropped United Kingdom rows for 2011-07-07\u2014for example by nulling the country key or removing duplicate invoice lines\u2014so the UK aggregate for that date is zero."
+        },
+        {
+          "id": "c17",
+          "category": "business",
+          "statement": "A large UK wholesale cancellation or return on 2011-07-07 produced negative-quantity United Kingdom line items whose revenue exactly offset all positive UK sales that day, netting country-level revenue to zero; test by comparing SUM(revenue) for positive versus negative quantity UK rows on that date and by invoice."
+        },
+        {
+          "id": "c18",
+          "category": "business",
+          "statement": "The expected United Kingdom revenue for 2011-07-07 was concentrated in one large wholesale customer that did not place its usual order (customer churn or one-off big-buyer absence), leaving no other UK customer revenue that day; test by ranking UK customers by revenue on adjacent Thursdays and checking whether the top customer has zero rows on 2011-07-07."
+        },
+        {
+          "id": "c19",
+          "category": "business",
+          "statement": "A stockout or discontinuation of the top-revenue UK stock codes removed all sellable United Kingdom product revenue on 2011-07-07, so no UK line items were recorded; test by comparing the top UK stock_code revenue contributors in the prior 7 days against their quantity and revenue on 2011-07-07."
+        },
+        {
+          "id": "c20",
+          "category": "business",
+          "statement": "A channel shift or country-code misclassification routed all United Kingdom orders on 2011-07-07 to another country value such as EIRE or Unspecified, so United Kingdom revenue is zero while another country shows an offsetting spike; test by comparing country-level revenue on 2011-07-07 to adjacent days and checking UK customer_id invoices recorded under other countries."
+        },
+        {
+          "id": "c21",
+          "category": "definitional",
+          "statement": "On 2011-07-07 for country='United Kingdom', the zero revenue is caused by net-revenue return netting, where negative-quantity return/cancellation lines exactly offset positive UK sales revenue under the current definition; test by splitting SUM(revenue) by sign(quantity) for that country and date."
+        },
+        {
+          "id": "c22",
+          "category": "definitional",
+          "statement": "On 2011-07-07 for country='United Kingdom', the zero revenue is caused by country reassignment, where UK invoices for that date are stored under a different sales.country value such as 'Unspecified' or 'European Community'; test by comparing invoice-level country assignments and revenue by country on that date."
+        },
+        {
+          "id": "c23",
+          "category": "definitional",
+          "statement": "On 2011-07-07 for country='United Kingdom', the zero revenue is caused by the revenue definition excluding non-product stock codes, so all UK rows on that date are POST/M/D or similar adjustment lines with no product revenue; test by grouping UK revenue on that date by stock_code and description."
+        },
+        {
+          "id": "c24",
+          "category": "definitional",
+          "statement": "On 2011-07-07 for country='United Kingdom', the zero revenue is caused by a currency/tax conversion definition change that applies a missing or zero GBP conversion factor to UK prices when computing revenue; test by checking whether UK rows on that date have nonzero price but zero revenue and comparing adjacent dates."
+        },
+        {
+          "id": "c25",
+          "category": "definitional",
+          "statement": "If the revenue metric is defined net of returns, the United Kingdom total on 2011-07-07 could be zero because negative-quantity return or cancellation lines on that date exactly offset positive UK sales lines; test by comparing SUM(revenue), SUM(CASE WHEN quantity>0 THEN revenue ELSE 0 END), and SUM(CASE WHEN quantity<0 THEN revenue ELSE 0 END) for country='United Kingdom' and DATE(invoice_date)='2011-07-07'."
+        },
+        {
+          "id": "c26",
+          "category": "definitional",
+          "statement": "If country is assigned from a customer-level mapping rather than the invoice country, UK revenue on 2011-07-07 could drop out of the United Kingdom group if all UK-dated invoices that day have customer_id values mapped to NULL or a non-UK country; test by grouping country='United Kingdom' rows on DATE(invoice_date)='2011-07-07' by customer_id and checking for NULL customer_id or customer_ids also appearing under other countries."
+        },
+        {
+          "id": "c27",
+          "category": "definitional",
+          "statement": "If the revenue definition excludes non-product stock codes such as POST, M, D, or DOT, UK revenue on 2011-07-07 could be zero because every UK row that date is a postage or manual-adjustment line; test by checking whether all rows with country='United Kingdom' and DATE(invoice_date)='2011-07-07' have stock_code in ('POST','M','D','DOT') or descriptions indicating postage/manual adjustment."
+        },
+        {
+          "id": "c28",
+          "category": "definitional",
+          "statement": "If UK revenue is converted from GBP to a reporting currency using a daily exchange rate, a missing or zero GBP conversion factor on 2011-07-07 would make the converted UK revenue zero despite nonzero raw quantity*price; test by comparing SUM(quantity*price) with SUM(revenue) for country='United Kingdom' and DATE(invoice_date)='2011-07-07'."
+        },
+        {
+          "id": "c29",
+          "category": "business",
+          "statement": "A single large United Kingdom wholesale order on 2011-07-07 was fully reversed by negative-quantity cancellation/return lines in the same invoice or customer account, netting UK revenue to 0.0; test by comparing positive and negative revenue by invoice and customer_id for country='United Kingdom' on that date."
+        },
+        {
+          "id": "c30",
+          "category": "business",
+          "statement": "A United Kingdom price change or free-goods promotion on 2011-07-07 set price to 0 for UK line items while quantities were still sold, making revenue=quantity*price zero; test by counting UK rows and summing quantity and average price on that date versus adjacent days."
+        },
+        {
+          "id": "c31",
+          "category": "business",
+          "statement": "A United Kingdom promotion or campaign around 2011-07-07 pulled UK orders forward to 2011-07-06 or delayed them to 2011-07-08, leaving no UK revenue on 2011-07-07; test by comparing daily UK revenue and invoice counts across 2011-07-01 through 2011-07-14 for adjacent-day spikes."
+        },
+        {
+          "id": "c32",
+          "category": "business",
+          "statement": "United Kingdom customers' 2011-07-07 transactions were recorded under a different country value due to a customer-country reassignment or consolidated export account, shifting about 30k of UK revenue to another country; test by comparing country-level revenue on that date for a matching spike and checking UK customer invoices under other countries."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "A UK day-of-week effect: UK invoicing is concentrated Monday\u2013Wednesday and 2011-07-07 was a Thursday, so a recurring Thursday lull could zero out UK revenue; test by comparing UK daily revenue by weekday across 2010\u20132011."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "A month-boundary/order-cycle effect: UK wholesale customers batch orders at month-end, so the first Thursday of July (2011-07-07) falls in a recurring early-month trough with no UK invoices; test by comparing UK revenue on days 1\u201310 of each month."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "A payday-cycle effect: UK customer purchasing clusters around month-end/first-of-month paydays, leaving day 7 of the month in a recurring mid-cycle gap; test UK revenue by day-of-month and customer_id."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "A UK summer seasonal level shift/event effect: the onset of the July summer/school-holiday period in 2011 caused UK B2B ordering to stop on 2011-07-07 and possibly subsequent days; test for a run of zero/near-zero UK revenue after 2011-07-07 versus prior July and non-UK countries."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "UK wholesale demand has a recurring Thursday-specific trough in early July, so 2011-07-07 (a Thursday in the first week of July) falls on a low-order calendar slot and yields zero UK revenue across all stock codes; test by comparing UK revenue by weekday and ISO week across 2009\u20132011."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "UK B2B customers pull Q2 purchases forward before the 30 June quarter-end, creating an early-July seasonal hangover that leaves no UK orders on 2011-07-07; test by comparing UK revenue in the last week of June versus the first week of July in each year."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "UK customers follow a month-start payday ordering cycle and pause purchases in the first full week after payroll, so 2011-07-07 falls in a seasonal cash-flow trough with zero UK revenue; test by profiling UK daily revenue by day-of-month across all years."
+        },
+        {
+          "id": "c40",
+          "category": "seasonality",
+          "statement": "The UK summer factory/wholesale shutdown season begins in the first week of July, suppressing replenishment orders across all products on 2011-07-07; test by comparing UK revenue for ISO weeks 27\u201331 against adjacent weeks and against non-UK countries."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 18.934,
+        "prompt": 6722,
+        "completion": 15957,
+        "total": 22679,
+        "cost_usd": 0.025046
+      },
+      "metric": "revenue",
+      "dimension": "country",
+      "value": "United Kingdom",
+      "start": "2011-07-04",
+      "end": "2011-07-07",
+      "params": {
+        "country": "United Kingdom",
+        "rows_deleted": 7714
+      },
+      "description": "The United Kingdom feed was missing from 2011-07-04 to 2011-07-07 (7714 rows absent), so UK revenue reads zero for those days."
+    },
+    {
+      "incident_id": "sku_remap",
+      "kind": "sku_remap",
+      "db": "data/injected.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "sku_remap",
+        "metric": "revenue",
+        "dimension": "stock_code",
+        "value": "85123A",
+        "date": "2011-06-15",
+        "start": "2011-06-13",
+        "end": "2011-12-09",
+        "observed": 0.0,
+        "expected": 217.93,
+        "z": -3.91,
+        "description": "From 2011-06-13 onward stock code 85123A (WHITE HANGING HEART T-LIGHT HOLDER) was remapped to 85123B, splitting the product's sales across two SKU codes and dropping 85123A revenue to zero."
+      },
+      "ground_truth_hypothesis": "A SKU remap split product 85123A (WHITE HANGING HEART T-LIGHT HOLDER): from 2011-06-13 its sales were recorded under new stock code 85123B, so 85123A revenue fell to zero.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "data quality",
+          "statement": "On 2011-06-15, stock_code 85123A was remapped or aliased to a variant code (e.g. '85123', '85123a', trailing-space, or a replacement SKU), so its revenue is recorded under another stock_code and exact-code revenue is zero; test by grouping 2011-06-15 rows by stock_code and description for variants matching 85123A and summing revenue."
+        },
+        {
+          "id": "c02",
+          "category": "data quality",
+          "statement": "A partial ingestion or replay gap dropped all 2011-06-15 sales rows for stock_code 85123A from the sales table, leaving no exact-code rows that day; test by checking whether 85123A has zero row count on 2011-06-15 while adjacent dates and invoice-number continuity indicate missing lines."
+        },
+        {
+          "id": "c03",
+          "category": "data quality",
+          "statement": "Rows for stock_code 85123A on 2011-06-15 exist but contain corrupt or null price/quantity fields (e.g. price=0, quantity=0, or NULL), causing computed revenue to be 0.0; test by inspecting row count, quantity, price, and revenue for stock_code 85123A on that date."
+        },
+        {
+          "id": "c04",
+          "category": "data quality",
+          "statement": "Positive sales and a same-day return or cancellation for stock_code 85123A on 2011-06-15 were miscoded and exactly offset in revenue, producing net 0.0; test by comparing positive versus negative quantity/revenue rows for stock_code 85123A on that date and checking invoice/cancellation patterns."
+        },
+        {
+          "id": "c05",
+          "category": "pipeline",
+          "statement": "The 2011-06-15 load was truncated mid-batch before the stock_code 85123A line items were ingested, leaving zero revenue for 85123A on that date while other products from the same day loaded."
+        },
+        {
+          "id": "c06",
+          "category": "pipeline",
+          "statement": "A timezone/date-boundary conversion in the ETL shifted 2011-06-15 stock_code 85123A transactions into 2011-06-14 or 2011-06-16, so the 15th partition contains no 85123A revenue."
+        },
+        {
+          "id": "c07",
+          "category": "pipeline",
+          "statement": "An ETL retry on 2011-06-15 produced duplicate invoice rows and the dedup step collapsed them by invoice, dropping the stock_code 85123A line items and zeroing 85123A revenue for that date."
+        },
+        {
+          "id": "c08",
+          "category": "pipeline",
+          "statement": "The stock_code 85123A records for 2011-06-15 arrived late and were backfilled under a later invoice_date/partition (e.g., 2011-06-16) rather than the 2011-06-15 partition, leaving the 15th at zero."
+        },
+        {
+          "id": "c09",
+          "category": "data quality",
+          "statement": "On 2011-06-15, stock_code '85123A' sales were recorded under a remapped or variant stock_code (e.g., whitespace, case, or leading-zero variant), so an exact stock_code filter returns zero revenue; verify by grouping stock_code variants with the same description/price on that date."
+        },
+        {
+          "id": "c10",
+          "category": "data quality",
+          "statement": "On 2011-06-15, rows for stock_code '85123A' exist but have corrupt or null pricing fields (price = 0, NULL, or quantity = 0) so revenue computes to 0; verify by inspecting quantity, price, and revenue for '85123A' on that date."
+        },
+        {
+          "id": "c11",
+          "category": "data quality",
+          "statement": "On 2011-06-15, a duplicate or replayed invoice batch inserted additional '85123A' lines with negative or zero revenue that cancel the original sales, yielding net revenue 0; verify by checking duplicate invoice numbers, invoice_date, and row counts for '85123A' on that date."
+        },
+        {
+          "id": "c12",
+          "category": "pipeline",
+          "statement": "The 2011-06-15 date partition of the sales feed failed to load or was truncated during the extract, so all rows for that date\u2014including stock_code '85123A'\u2014are absent; test by comparing total row count and distinct stock_code count on 2011-06-15 against 2011-06-14 and 2011-06-16 and checking whether other products are also zero on that date."
+        },
+        {
+          "id": "c13",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion in the ETL shifted 2011-06-15 '85123A' transactions into the 2011-06-14 or 2011-06-16 partition; test by summing revenue for '85123A' on those adjacent dates and checking whether either day shows an excess over its trailing baseline of roughly 217.93, and by inspecting timestamps near midnight."
+        },
+        {
+          "id": "c14",
+          "category": "pipeline",
+          "statement": "A join to the product master or country mapping failed for stock_code '85123A' during the 2011-06-15 load, dropping its rows while other products loaded normally; test by checking whether '85123A' rows exist on 2011-06-15 with a null/missing description or whether other stock codes with missing dimension mappings are also zero on that date."
+        },
+        {
+          "id": "c15",
+          "category": "pipeline",
+          "statement": "Late-arriving 2011-06-15 '85123A' records had not yet been loaded at observation time because the feed or snapshot cutoff preceded their arrival; test by checking the maximum invoice_date present for '85123A' and whether the 2011-06-15 revenue appears when comparing against a later refresh or load metadata."
+        },
+        {
+          "id": "c16",
+          "category": "definitional",
+          "statement": "On 2011-06-15, stock_code 85123A was remapped to a successor SKU (e.g., a new code with the same description), so revenue that should be attributed to 85123A is recorded under the successor code and exact-code aggregation returns 0.0; test by matching descriptions/invoices for 85123A on that date to other stock_codes with identical description."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "The zero for stock_code 85123A on 2011-06-15 is a return-netting artifact: positive sale lines for 85123A on that date are exactly offset by negative-quantity return/cancellation lines for 85123A, making net revenue 0.0 while gross sales remain positive; test by summing revenue separately for quantity > 0 and quantity < 0 for 85123A on that date."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "On 2011-06-15 the product's stock_code was stored as a formatting variant of 85123A (trailing whitespace, lowercase, or punctuation variant), so exact grouping on '85123A' yields 0.0 while the revenue appears under the variant; test by grouping stock_code where trim(upper(stock_code)) = '85123A' on that date."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "For 2011-06-15, the 85123A line items were reassigned to a non-product/adjustment stock_code (such as 'M', 'POST', or 'D') during posting, so the product dimension shows 0.0 revenue for 85123A while the same invoice lines exist under the adjustment code; test by searching rows on that date with matching description or invoice number and non-product stock_code."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "A SKU-remap/reassignment change moved 2011-06-15 revenue for stock_code 85123A to an alias or successor stock_code (e.g. 85123B or another code sharing the same description), so 85123A aggregates to 0 while the product-level revenue remains present under the new code; test by comparing same-date rows with description matching 85123A's product and grouping by stock_code."
+        },
+        {
+          "id": "c21",
+          "category": "definitional",
+          "statement": "The revenue metric was redefined from gross sales to net revenue after return/cancellation netting at stock_code-date grain, and on 2011-06-15 positive 85123A sales were exactly offset by negative-quantity return lines for 85123A, yielding 0; test by summing revenue and quantity for 85123A on that date separately for positive and negative quantity rows."
+        },
+        {
+          "id": "c22",
+          "category": "definitional",
+          "statement": "The aggregation grain changed to exclude duplicated invoice rows (deduplicating by invoice number and invoice_date), and all 85123A lines on 2011-06-15 belonged to invoice numbers that appear multiple times on that date and were removed as duplicates, producing 0; test by counting rows and distinct invoice numbers for 85123A on 2011-06-15 and checking whether those invoice numbers are duplicated."
+        },
+        {
+          "id": "c23",
+          "category": "definitional",
+          "statement": "The revenue definition changed to use recorded transaction price rather than expected/list price (or to exclude zero-price adjustment lines), and 85123A rows on 2011-06-15 have price = 0 or are flagged as non-revenue adjustments, so quantity * price computes to 0; test by inspecting count, min/max price, and quantity for 85123A on that date."
+        },
+        {
+          "id": "c24",
+          "category": "business",
+          "statement": "Stock code 85123A was remapped to a new stock code around 2011-06-15, so its sales continued but under a different code, testable by checking whether a replacement code with the same description (e.g., WHITE HANGING HEART T-LIGHT HOLDER) shows revenue near 217.93 on that date."
+        },
+        {
+          "id": "c25",
+          "category": "business",
+          "statement": "The product behind 85123A was discontinued or delisted around 2011-06-15, causing zero sales from that date onward, testable by checking whether 85123A revenue is zero for all dates after 2011-06-15 while positive before."
+        },
+        {
+          "id": "c26",
+          "category": "business",
+          "statement": "A stockout of 85123A occurred on 2011-06-15 specifically, testable by checking whether sales of 85123A resume normally on adjacent dates (e.g., 2011-06-14 and 2011-06-16) indicating a temporary gap rather than a structural break."
+        },
+        {
+          "id": "c27",
+          "category": "business",
+          "statement": "A large one-off wholesale buyer who regularly purchased 85123A churned or stopped ordering by 2011-06-15, testable by identifying the customer_id(s) generating most of 85123A's revenue in prior weeks and checking whether their purchases of this code ceased on that date."
+        },
+        {
+          "id": "c28",
+          "category": "business",
+          "statement": "Stock code 85123A was discontinued or remapped to a new stock code around 2011-06-15, so its revenue went to zero on that date while a replacement code absorbed the sales."
+        },
+        {
+          "id": "c29",
+          "category": "business",
+          "statement": "A stockout of product 85123A on 2011-06-15 caused zero sales that day, with revenue recovering in adjacent days once inventory returned."
+        },
+        {
+          "id": "c30",
+          "category": "business",
+          "statement": "The product previously sold under 85123A was that day invoiced under a variant code (e.g. 85123B or similar), shifting revenue away from 85123A on 2011-06-15."
+        },
+        {
+          "id": "c31",
+          "category": "business",
+          "statement": "A single large wholesale buyer who regularly purchased 85123A churned or paused ordering by 2011-06-15, removing the recurring ~218 revenue contribution on that date."
+        },
+        {
+          "id": "c32",
+          "category": "seasonality",
+          "statement": "The zero revenue for stock_code 85123A on 2011-06-15 reflects a recurring mid-June seasonal lull for this heart-themed t-light holder, whose demand is concentrated around Q4 holidays and spring gift events rather than June; test by comparing 85123A daily revenue in June with adjacent months and prior years and checking whether mid-June zero-sales days recur."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "Because 2011-06-15 was a Wednesday, the zero revenue may be a day-of-week effect if 85123A wholesale restocking occurs on other weekdays; test by computing 85123A average revenue and zero-revenue frequency by day-of-week across all dates and checking whether Wednesdays are systematically low."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "The mid-month timing of 2011-06-15 falls between month-start restocking and month-end/payday purchasing for stock_code 85123A, creating a payday-cycle gap; test by comparing 85123A revenue on days 13-17 versus days 1-5 and 25-31 across months."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "June 15 falls after the spring gift-buying events such as Mother's Day and Valentine's Day and before the autumn holiday build-up, so event-driven demand for 85123A has ended; test by comparing 85123A weekly revenue before and after Mother's Day and around June 15 across years to detect a post-event trough."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "2011-06-15 was a Wednesday, and SKU 85123A follows a weekday ordering cycle in which Wednesday revenue is systematically near zero because wholesale customers place orders earlier in the week; test by comparing 85123A daily revenue by day-of-week across 2011 and checking whether Wednesdays are disproportionately zero."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "The 15th of the month falls in a mid-month purchasing trough before end-of-month payday for SKU 85123A\u2019s B2B buyers, so the zero on 2011-06-15 reflects a day-of-month cycle rather than an SKU-specific outage; test by averaging 85123A revenue by day-of-month across all months and checking for a mid-month dip."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "June is within an annual early-summer demand lull for SKU 85123A (a hanging heart t-light holder), so its absence on 2011-06-15 is part of a seasonal month-of-year trough; test by comparing 85123A monthly revenue across all years and checking whether June revenue is consistently below adjacent months."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "A sustained level shift in SKU 85123A demand began around June 2011, such as a product-range transition or delisting, making 2011-06-15\u2019s zero part of a post-break low-revenue regime rather than an isolated daily gap; test by comparing 85123A weekly revenue in the 8 weeks before versus after 2011-06-15 and checking for a persistent drop."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 18.837,
+        "prompt": 6676,
+        "completion": 12647,
+        "total": 19323,
+        "cost_usd": 0.02253
+      },
+      "metric": "revenue",
+      "dimension": "stock_code",
+      "value": "85123A",
+      "start": "2011-06-13",
+      "end": "2011-12-09",
+      "params": {
+        "old_sku": "85123A",
+        "new_sku": "85123B",
+        "rows_remapped": 1060
+      },
+      "description": "From 2011-06-13 onward stock code 85123A (WHITE HANGING HEART T-LIGHT HOLDER) was remapped to 85123B, splitting the product's sales across two SKU codes and dropping 85123A revenue to zero."
+    },
+    {
+      "incident_id": "promo_spike",
+      "kind": "promo_spike",
+      "db": "data/injected.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "promo_spike",
+        "metric": "revenue",
+        "dimension": "stock_code",
+        "value": "22086",
+        "date": "2011-10-17",
+        "start": "2011-10-17",
+        "end": "2011-10-23",
+        "observed": 2672.79,
+        "expected": 333.42,
+        "z": 7.43,
+        "description": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled units sold across every CHRISTMAS SKU (e.g. 22086)."
+      },
+      "ground_truth_hypothesis": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled unit sales across all CHRISTMAS SKUs, a real demand spike rather than a data error.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "data quality",
+          "statement": "The revenue spike for stock_code 22086 on 2011-10-17 is caused by duplicated sales rows for that product and date sharing the same invoice number and invoice_date, so the same line revenue is counted more than once."
+        },
+        {
+          "id": "c02",
+          "category": "data quality",
+          "statement": "The unit price for stock_code 22086 on 2011-10-17 contains a decimal/unit-entry error (for example, a 10x or 100x price shift), inflating revenue for that product on that date while quantity remains normal."
+        },
+        {
+          "id": "c03",
+          "category": "data quality",
+          "statement": "A return or cancellation involving stock_code 22086 on 2011-10-17 was miscoded with positive quantity or positive revenue instead of negative, so it adds to revenue rather than reversing it."
+        },
+        {
+          "id": "c04",
+          "category": "data quality",
+          "statement": "The quantity field for a line item of stock_code 22086 on 2011-10-17 is corrupted with an implausibly large integer (for example, an extra digit), inflating revenue for that product on that date despite a normal unit price."
+        },
+        {
+          "id": "c05",
+          "category": "data quality",
+          "statement": "Exact duplicate line rows for stock_code '22086' on 2011-10-17 (same invoice, quantity, and price repeated) inflate the day's revenue because each duplicate is summed into revenue."
+        },
+        {
+          "id": "c06",
+          "category": "data quality",
+          "statement": "An ingestion replay duplicated one or more invoice numbers containing stock_code '22086' on 2011-10-17, so the same invoice's 22086 line revenue is counted more than once."
+        },
+        {
+          "id": "c07",
+          "category": "data quality",
+          "statement": "A corrupt or outlier unit price on one or more stock_code '22086' lines on 2011-10-17 (e.g., decimal shift or currency error) produces an abnormally large revenue contribution versus 22086's historical price distribution."
+        },
+        {
+          "id": "c08",
+          "category": "pipeline",
+          "statement": "An ETL retry on 2011-10-17 re-inserted already-loaded invoice lines for stock_code 22086 without deduplication, inflating revenue for 22086 on that date; this is testable by counting duplicate (invoice, stock_code, quantity, price) rows and comparing invoice-level revenue for 22086 on 2011-10-17 to adjacent dates."
+        },
+        {
+          "id": "c09",
+          "category": "pipeline",
+          "statement": "A timestamp timezone/date-boundary conversion shifted late-evening 2011-10-16 or early 2011-10-18 transactions for stock_code 22086 into 2011-10-17, concentrating revenue on the anomaly date; test by examining hour-of-day distribution and comparing UTC versus local date bucketing for 22086 around 2011-10-17."
+        },
+        {
+          "id": "c10",
+          "category": "pipeline",
+          "statement": "A join fan-out in the pipeline, such as matching stock_code 22086 to multiple product or customer dimension rows, multiplied each 2011-10-17 line item for 22086 and inflated revenue without duplicating whole invoices; test by comparing row counts per invoice and quantity/revenue ratios for 22086 on 2011-10-17 against other dates."
+        },
+        {
+          "id": "c11",
+          "category": "pipeline",
+          "statement": "A late-arriving backlog feed defaulted missing invoice dates to the load date 2011-10-17, causing 22086 transactions from earlier dates to be assigned to 2011-10-17; test by checking whether 22086 revenue is abnormally absent on preceding dates and whether 2011-10-17 invoices for 22086 have unusual invoice-number ranges or customer mix."
+        },
+        {
+          "id": "c12",
+          "category": "pipeline",
+          "statement": "An ETL retry or dedup-step failure duplicated the 2011-10-17 line items for stock_code 22086, repeating the same invoice/stock_code/quantity/price rows and inflating revenue to 2672.79; test by comparing COUNT(*) with COUNT(DISTINCT invoice, stock_code, quantity, price, invoice_date) for stock_code 22086 on 2011-10-17 and checking for repeated invoice rows."
+        },
+        {
+          "id": "c13",
+          "category": "pipeline",
+          "statement": "A delayed feed loaded earlier stock_code 22086 sales with invoice_date overwritten or defaulted to the 2011-10-17 load date, concentrating prior-period revenue onto that day; test by checking whether 22086 rows on 2011-10-17 share invoice numbers or timestamps inconsistent with other line items on the same invoices."
+        },
+        {
+          "id": "c14",
+          "category": "pipeline",
+          "statement": "A timezone/date-boundary shift moved stock_code 22086 transactions near midnight from 2011-10-16 or 2011-10-18 into 2011-10-17, creating an artificial one-day revenue spike; test by examining 22086 invoice_date timestamps around midnight boundaries and comparing adjacent-day revenue totals."
+        },
+        {
+          "id": "c15",
+          "category": "pipeline",
+          "statement": "A partial load or join/dedup failure duplicated only a subset of stock_code 22086 rows, such as one country, source batch, or invoice group, on 2011-10-17 and raised revenue without a corresponding broad quantity increase; test by grouping 22086 revenue by country, invoice, and invoice-level attributes on that date to identify an overrepresented subset."
+        },
+        {
+          "id": "c16",
+          "category": "definitional",
+          "statement": "The 2011-10-17 revenue for stock_code '22086' is inflated because the same invoice line for '22086' appears as duplicate rows sharing the same invoice number and invoice_date, so row-level summation double-counts the line instead of counting distinct invoice-line grain."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "The 2011-10-17 revenue for stock_code '22086' is computed gross of returns, excluding negative-quantity cancellation rows that the expected baseline nets, so observed revenue is higher than a net-revenue definition would produce."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "Revenue from another stock code was reassigned to stock_code '22086' on 2011-10-17 because the product description-to-stock_code mapping changed, concentrating product-level revenue under '22086' relative to its baseline."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "The price used for stock_code '22086' on 2011-10-17 includes a non-product charge such as shipping, tax, or a surcharge embedded in price, so revenue = quantity * price is not comparable to product-only revenue on other dates."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "The observed revenue for stock_code 22086 on 2011-10-17 is inflated by an aggregation-grain duplication in which the same 22086 invoice line appears as extra rows sharing the same invoice number and invoice_date, so SUM(revenue) double-counts it relative to the expected grain; test by counting rows and DISTINCT invoice per invoice for 22086 on that date and recomputing revenue after deduplicating on invoice, stock_code, quantity, and price."
+        },
+        {
+          "id": "c21",
+          "category": "definitional",
+          "statement": "The observed revenue for stock_code 22086 on 2011-10-17 is gross of returns/cancellations while the expected baseline nets negative-quantity rows, so negative revenue from 22086 returns on that date is omitted from the observed metric; test by comparing SUM(revenue) for quantity>0 only versus all rows for 22086 on 2011-10-17 and adjacent dates."
+        },
+        {
+          "id": "c22",
+          "category": "definitional",
+          "statement": "The observed revenue for stock_code 22086 on 2011-10-17 includes a currency-conversion or non-GBP price treatment that converts a foreign-country sale at an incorrect rate into GBP, inflating revenue relative to the expected GBP-normalized baseline; test by splitting 22086 revenue on that date by country and comparing unit prices and revenue with adjacent dates and non-UK rows."
+        },
+        {
+          "id": "c23",
+          "category": "definitional",
+          "statement": "The observed revenue for stock_code 22086 on 2011-10-17 includes revenue from non-product codes such as POST, M, or D that were mapped or reassigned to 22086 in the metric definition, while the expected metric counts only product-code 22086; test by checking invoices containing 22086 on that date for POST/M/D companion lines and comparing their revenue with the observed-to-expected gap."
+        },
+        {
+          "id": "c24",
+          "category": "business",
+          "statement": "A single large wholesale invoice from one customer accounts for most of the 2011-10-17 revenue spike for stock_code 22086, with quantity far above its typical daily quantity and price near normal."
+        },
+        {
+          "id": "c25",
+          "category": "business",
+          "statement": "A short promotional campaign around 2011-10-17 lifted stock_code 22086 sales across multiple invoices and customers, producing broad-based quantity growth rather than concentration in one order."
+        },
+        {
+          "id": "c26",
+          "category": "business",
+          "statement": "A temporary price increase or price correction for stock_code 22086 on 2011-10-17 raised its average unit price well above baseline, inflating revenue without a proportional quantity increase."
+        },
+        {
+          "id": "c27",
+          "category": "business",
+          "statement": "Stock_code 22086 was stocked out before 2011-10-17 and replenishment on that date released accumulated backorders, concentrating several delayed orders into a one-day revenue spike."
+        },
+        {
+          "id": "c28",
+          "category": "business",
+          "statement": "A one-day promotion or campaign discount on stock_code 22086 on 2011-10-17 increased units sold across many invoices and customers, with average unit price below the product's normal level."
+        },
+        {
+          "id": "c29",
+          "category": "business",
+          "statement": "A single large wholesale order from one customer on 2011-10-17 accounts for most of the 2672.79 revenue for stock_code 22086, making the spike a one-off buyer effect rather than broad demand."
+        },
+        {
+          "id": "c30",
+          "category": "business",
+          "statement": "A channel or country mix shift on 2011-10-17 concentrated stock_code 22086 sales in higher-price or bulk-order countries/customers, producing the revenue spike without an overall quantity increase."
+        },
+        {
+          "id": "c31",
+          "category": "seasonality",
+          "statement": "A pre-Christmas Q4 wholesale stock-up for product 22086 inflated revenue on 2011-10-17, which should show as unusually high quantity at a normal price and recur in ISO weeks 42\u201344 of prior years when comparing 22086 weekly quantity, revenue, and price across 2009\u20132011."
+        },
+        {
+          "id": "c32",
+          "category": "seasonality",
+          "statement": "A Monday order-batching/day-of-week effect for product 22086 concentrated the spike on Monday 2011-10-17, testable by checking whether 22086 revenue is systematically higher on Mondays than other weekdays and whether the 2011-10-17 invoices are Monday batch orders."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "A mid-month payday/restocking cycle for product 22086 drove the 2011-10-17 spike, testable by checking whether 22086 orders cluster on the 15th\u201317th of each month and whether the spike\u2019s customer(s) show repeated mid-month purchase dates."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "A Q4 seasonal level shift or ramp for product 22086 began around mid-October 2011, making 2011-10-17 an early-season outlier versus the Jan\u2013Sep baseline, testable by detecting a step change in 22086 weekly revenue after 2011-10-17 and comparing with the same October week in 2010."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "A Monday restocking cycle for stock_code 22086 makes Monday revenue systematically higher than other weekdays, so 2011-10-17 is elevated because it is a Monday; test by comparing average revenue for 22086 by day-of-week across the full series and checking whether Mondays dominate high-revenue days."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "A mid-October pre-Christmas wholesale stock-up season for stock_code 22086 drives large-quantity orders in October\u2013November, so the 2011-10-17 spike reflects seasonal channel stuffing rather than a one-off; test by comparing 22086 weekly revenue and quantity around the same October weeks in 2009, 2010, and 2011 and by customer segment."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "A mid-month payday purchasing cycle causes customers to place bulk orders for stock_code 22086 in the days immediately after the 15th, making the first Monday after mid-October 2011 unusually high; test by aggregating 22086 revenue by day-of-month and checking whether payday-window days have elevated quantity and revenue versus non-payday windows."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "Stock_code 22086 undergoes an autumn/winter seasonal level shift beginning in October, so 2011-10-17 sits in a sustained higher-demand regime rather than an isolated spike; test by computing rolling weekly revenue for 22086 and detecting a change point or slope break around October 2011 relative to prior months and the same period in earlier years."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 20.757,
+        "prompt": 6722,
+        "completion": 12442,
+        "total": 19164,
+        "cost_usd": 0.02006
+      },
+      "metric": "revenue",
+      "dimension": "stock_code",
+      "value": "22086",
+      "start": "2011-10-17",
+      "end": "2011-10-23",
+      "params": {},
+      "description": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled units sold across every CHRISTMAS SKU (e.g. 22086)."
+    },
+    {
+      "incident_id": "s7_duplicate_ingestion",
+      "kind": "duplicate_ingestion",
+      "db": "data/injected_seed7.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "s7_duplicate_ingestion",
+        "metric": "revenue",
+        "dimension": "country",
+        "value": "United Kingdom",
+        "date": "2011-03-16",
+        "start": "2011-03-16",
+        "end": "2011-03-16",
+        "observed": 38800.38,
+        "expected": 17529.16,
+        "z": 4.86,
+        "description": "All 874 invoice lines dated 2011-03-16 were ingested twice (duplicate load), doubling reported revenue for that day."
+      },
+      "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-16 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-16.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "data quality",
+          "statement": "One or more United Kingdom invoices dated 2011-03-16 were re-ingested as exact duplicate rows sharing the same invoice number, invoice_date, stock_code, quantity, price, and customer_id, adding approximately 21,271.22 in duplicated revenue."
+        },
+        {
+          "id": "c02",
+          "category": "data quality",
+          "statement": "A United Kingdom invoice dated 2011-03-16 contains partially duplicated line items where the same invoice, stock_code, quantity, and price combination appears more than once, inflating that date's United Kingdom revenue by roughly 21,271.22."
+        },
+        {
+          "id": "c03",
+          "category": "data quality",
+          "statement": "Non-product stock codes such as POST, M, D, or similar internal/test codes on United Kingdom invoices dated 2011-03-16 carry unusually large quantity or price values and contribute approximately 21,271.22 of revenue that should be excluded from product sales."
+        },
+        {
+          "id": "c04",
+          "category": "data quality",
+          "statement": "A United Kingdom line item dated 2011-03-16 has a corrupted price or quantity, such as a decimal-shift or unit-of-measure error, producing an outlier revenue line of about 21,271.22 above normal."
+        },
+        {
+          "id": "c05",
+          "category": "data quality",
+          "statement": "The 2011-03-16 United Kingdom revenue spike is caused by full duplication of one or more invoices, where the same invoice number and invoice_date appear in exactly two identical row sets that together inflate the day's total by roughly the 21,271 excess."
+        },
+        {
+          "id": "c06",
+          "category": "data quality",
+          "statement": "An ingestion replay re-inserted a subset of UK line items from a prior date (e.g. 2011-03-15 or an adjacent batch) with invoice_date overwritten to 2011-03-16, so rows share stock_code, quantity, and price but their invoice numbers duplicate earlier invoices."
+        },
+        {
+          "id": "c07",
+          "category": "data quality",
+          "statement": "A single outlier transaction on 2011-03-16 in the United Kingdom\u2014such as a line with an abnormally high price or a huge quantity on one stock_code\u2014accounts for most of the excess revenue rather than broad duplication."
+        },
+        {
+          "id": "c08",
+          "category": "data quality",
+          "statement": "Miscoded returns are the cause: negative-quantity cancellation invoices for the UK around 2011-03-16 were loaded with positive quantity (or excluded), so revenue that should net down instead adds to the day's total."
+        },
+        {
+          "id": "c09",
+          "category": "pipeline",
+          "statement": "An ETL retry on 2011-03-16 re-appended the United Kingdom invoice batch without deduplication, so UK invoices from that date appear twice and their revenue is double-counted."
+        },
+        {
+          "id": "c10",
+          "category": "pipeline",
+          "statement": "A timezone/date-boundary shift in the UK feed moved late-arriving records from 2011-03-15 or early 2011-03-17 onto 2011-03-16, inflating UK revenue for the 16th with adjacent-day sales."
+        },
+        {
+          "id": "c11",
+          "category": "pipeline",
+          "statement": "A join fan-out to a country or customer dimension table containing duplicate United Kingdom keys multiplied UK sales rows on 2011-03-16, inflating revenue for the affected UK invoices."
+        },
+        {
+          "id": "c12",
+          "category": "pipeline",
+          "statement": "A deduplication step keyed on invoice and stock_code was skipped for the United Kingdom partition on 2011-03-16, leaving upstream duplicate line items that are normally collapsed and raising UK revenue for that date."
+        },
+        {
+          "id": "c13",
+          "category": "pipeline",
+          "statement": "An ETL retry on 2011-03-16 re-ingested a United Kingdom invoice batch without deduplicating on invoice number and line item, so duplicate UK rows sharing the same invoice and invoice_date inflate revenue for that date."
+        },
+        {
+          "id": "c14",
+          "category": "pipeline",
+          "statement": "A timezone/date-boundary conversion bug in the United Kingdom feed shifted late-evening 2011-03-15 UK transactions into the 2011-03-16 date bucket, adding an extra day-part of UK revenue to the anomalous date."
+        },
+        {
+          "id": "c15",
+          "category": "pipeline",
+          "statement": "A failed deduplication or join step in the pipeline joined 2011-03-16 United Kingdom sales lines to a customer or product dimension table with duplicate keys, multiplying affected UK line items and inflating revenue."
+        },
+        {
+          "id": "c16",
+          "category": "pipeline",
+          "statement": "A late-arriving backfill batch of older United Kingdom invoices was loaded into the 2011-03-16 partition or assigned invoice_date 2011-03-16, concentrating backlog UK revenue on that date instead of its original transaction dates."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "The revenue metric is now aggregated at raw row grain without de-duplicating invoice lines, so duplicated ingestion of the same invoice number/invoice_date on 2011-03-16 in the United Kingdom double-counts its line items and inflates the daily sum to roughly twice the expected value."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "The revenue definition was widened to include non-product stock codes (POST, M, D, DOT, BANK CHARGES) that were previously excluded, and United Kingdom invoices on 2011-03-16 carry unusually large postage/manual-adjustment lines that add ~21k to the day's revenue."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "The metric switched from net to gross revenue by dropping negative-quantity return/cancellation lines from the aggregation, so United Kingdom returns dated 2011-03-16 that previously offset sales are no longer subtracted, leaving revenue ~21k above the netted expectation."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "A dimension reassignment now maps rows previously labelled with a blank, 'Unspecified', or non-UK country (or null customer_id) to 'United Kingdom', pulling additional invoice revenue into the UK series on 2011-03-16 and creating the apparent spike."
+        },
+        {
+          "id": "c21",
+          "category": "business",
+          "statement": "A single large wholesale order from one UK customer on 2011-03-16 accounted for most of the excess revenue, so UK revenue on that date should be concentrated in one customer_id and/or one invoice rather than spread across many invoices."
+        },
+        {
+          "id": "c22",
+          "category": "business",
+          "statement": "A one-day UK promotion or campaign on 2011-03-16 increased units sold across many product lines, so UK quantity per invoice and invoice count should spike versus adjacent Wednesdays while average price remains near baseline."
+        },
+        {
+          "id": "c23",
+          "category": "business",
+          "statement": "A UK price increase or repricing on 2011-03-16 raised revenue per unit for high-volume stock_codes, so average price and revenue per quantity should jump on that date without a matching quantity spike."
+        },
+        {
+          "id": "c24",
+          "category": "business",
+          "statement": "A product launch of a high-value stock_code in the UK on 2011-03-16 contributed a large share of the day's revenue, so one or a few stock_codes should be newly active in the UK or unusually large on that date."
+        },
+        {
+          "id": "c25",
+          "category": "business",
+          "statement": "A one-off UK wholesale order on 2011-03-16 from a single customer_id or small set of customer_ids with abnormally large quantity per line drove the revenue spike, testable by ranking UK customer_id revenue and quantity on that date against the prior 30-day baseline."
+        },
+        {
+          "id": "c26",
+          "category": "business",
+          "statement": "A UK-wide promotion or campaign on 2011-03-16 increased basket size and invoice count across many UK invoices rather than one customer, testable by comparing UK invoice count, units per invoice, and distinct customer_id count on that date to surrounding days."
+        },
+        {
+          "id": "c27",
+          "category": "business",
+          "statement": "A price change or price correction on 2011-03-16 for high-revenue UK stock_code(s) raised revenue without a proportional quantity increase, testable by comparing revenue per unit and quantity for top UK stock_code(s) on that date versus prior days."
+        },
+        {
+          "id": "c28",
+          "category": "business",
+          "statement": "A product launch or restock of a high-price UK stock_code on 2011-03-16 concentrated revenue in a newly appearing or previously low-volume product, testable by checking whether the top stock_code revenue share on that date comes from stock_codes with first sale date near 2011-03-16 or a sharp quantity jump."
+        },
+        {
+          "id": "c29",
+          "category": "definitional",
+          "statement": "On 2011-03-16 the United Kingdom revenue figure was computed gross of returns \u2014 the negative-quantity cancellation lines on that date's UK invoices were excluded from the sum instead of netted against positive lines \u2014 so the UK total reflects only positive sales and is inflated relative to the net basis used for the expected value."
+        },
+        {
+          "id": "c30",
+          "category": "definitional",
+          "statement": "The 2011-03-16 United Kingdom total includes revenue from non-product stock codes (POST, DOT, M, D, C2, bank charges and manual adjustments) that are normally excluded from the revenue definition, so postage and adjustment charges on that date's UK invoices are being counted as product revenue."
+        },
+        {
+          "id": "c31",
+          "category": "definitional",
+          "statement": "UK line revenue on 2011-03-16 was computed from a VAT-inclusive or list unit price rather than the net price, so UK rows on that date carry revenue at roughly 1.175x the normal quantity*price and inflate the day's UK total."
+        },
+        {
+          "id": "c32",
+          "category": "definitional",
+          "statement": "Revenue on 2011-03-16 was attributed to 'United Kingdom' for rows whose customer has no UK invoice history or whose country was blank/Unspecified and defaulted to the UK, so the UK bucket on that date absorbed revenue belonging to other countries or to unattributed customers."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "A day-of-week effect concentrated in the United Kingdom: 2011-03-16 is a Wednesday, and UK invoices cluster their weekly restocking on Wednesdays, so Wednesday UK revenue is structurally ~2x the all-weekday average that the expected baseline of 17529.16 blends in."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "A mid-month payday cycle in the United Kingdom: salary credits around the 15th-16th of each month drive a consumer spending spike, so UK revenue on day 16 of the month is systematically elevated relative to other days and to the model's expected value."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "A calendar-shift of spring holidays: Easter 2011 fell unusually late (24 April) and UK Mothering Sunday fell on 3 April, pushing the pre-holiday gift and novelty stocking wave into the second half of March 2011, so the Wednesday 16 March UK order book absorbed volumes that in the baseline years fell in late March."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "A level shift in the underlying UK revenue series in early 2011 (post-recession recovery / expanding customer base), which raises March 2011 UK daily revenue above the multi-year seasonal expectation of 17529.16 rather than any single-day event."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "A UK day-of-week effect: 2011-03-16 was a Wednesday, and UK trade accounts batch their weekly replenishment orders on Wednesdays, so the day-agnostic expected baseline of 17529.16 understates UK Wednesday revenue and the entire 38800.38 excess is attributable to the Wednesday ordering cycle rather than a one-off event."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "A calendar-event effect: 2011-03-16 is the eve of St Patrick's Day (17 March), when UK wholesale buyers of party and novelty stock place concentrated bulk orders, so the UK revenue spike should be matched by elevated UK revenue on the same weekday in mid-March of other years and by a product mix skewed to novelty/party stock codes."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "A mid-month payday/invoice-run cycle in the United Kingdom: UK customers concentrate bulk orders on the 15th-16th of the month when accounts are settled and monthly purchase orders are released, so UK revenue on day-of-month 15-16 is systematically higher than on other days and the 2011-03-16 value is a normal mid-month peak rather than an anomaly."
+        },
+        {
+          "id": "c40",
+          "category": "seasonality",
+          "statement": "A level shift in the underlying UK series: UK revenue stepped up in Q1 2011 (new or reactivated UK wholesale accounts and a post-Christmas-lull recovery), so a baseline averaged over the full 2009-12 to 2011-12 window understates the March 2011 UK level and the 38800.38 reading is consistent with a permanently higher 2011 UK run-rate."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 47.668,
+        "prompt": 6727,
+        "completion": 11450,
+        "total": 18177,
+        "cost_usd": 0.019765
+      },
+      "metric": "revenue",
+      "dimension": "country",
+      "value": "United Kingdom",
+      "start": "2011-03-16",
+      "end": "2011-03-16",
+      "params": {
+        "rows_duplicated": 874
+      },
+      "description": "All 874 invoice lines dated 2011-03-16 were ingested twice (duplicate load), doubling reported revenue for that day."
+    },
+    {
+      "incident_id": "s7_currency_unit_change",
+      "kind": "currency_unit_change",
+      "db": "data/injected_seed7.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "s7_currency_unit_change",
+        "metric": "revenue",
+        "dimension": "country",
+        "value": "United Kingdom",
+        "date": "2011-09-20",
+        "start": "2011-09-12",
+        "end": "2011-09-23",
+        "observed": 148965.64,
+        "expected": 22173.73,
+        "z": 7.78,
+        "description": "United Kingdom prices between 2011-09-12 and 2011-09-23 were recorded 1.4x their true value (currency/unit conversion error), inflating UK revenue by 40%."
+      },
+      "ground_truth_hypothesis": "A currency/unit conversion error on United Kingdom orders from 2011-09-12 to 2011-09-23 multiplied unit prices by 1.4, inflating UK revenue by 40% for those days.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "pipeline",
+          "statement": "An ETL retry on the UK feed duplicated the 2011-09-20 United Kingdom sales batch, so invoices and stock_code lines for that country/date appear more than once and revenue is double-counted."
+        },
+        {
+          "id": "c02",
+          "category": "pipeline",
+          "statement": "A date-boundary or timezone shift in the pipeline reassigned United Kingdom invoices from late 2011-09-19 or early 2011-09-21 onto 2011-09-20, concentrating adjacent-day UK revenue on the anomalous date."
+        },
+        {
+          "id": "c03",
+          "category": "pipeline",
+          "statement": "A join or dedup step failure in the UK pipeline multiplied 2011-09-20 United Kingdom line items by matching each sales row to multiple header/customer records, inflating revenue without a matching increase in distinct invoices."
+        },
+        {
+          "id": "c04",
+          "category": "pipeline",
+          "statement": "A late-arriving United Kingdom batch from earlier invoice dates was loaded with the 2011-09-20 processing date as invoice_date, adding backlog UK revenue to that date."
+        },
+        {
+          "id": "c05",
+          "category": "data quality",
+          "statement": "United Kingdom invoice line rows dated 2011-09-20 were ingested twice or replayed, so identical (invoice, stock_code, quantity, price) rows are duplicated and double-count revenue for those UK invoices."
+        },
+        {
+          "id": "c06",
+          "category": "data quality",
+          "statement": "A United Kingdom line item on 2011-09-20 has its price recorded in pence/cents or as a pack/100-unit price instead of pounds per unit, inflating that line\u2019s revenue by roughly 100x versus the same stock_code\u2019s normal unit price."
+        },
+        {
+          "id": "c07",
+          "category": "data quality",
+          "statement": "A corrupt quantity value on a United Kingdom line on 2011-09-20 (for example an extra digit or a pack quantity entered as individual units) is orders of magnitude above that stock_code\u2019s normal quantity and drives the daily revenue spike."
+        },
+        {
+          "id": "c08",
+          "category": "data quality",
+          "statement": "A non-product or manual adjustment stock code such as POST, M, D, or AMAZONFEE was posted to United Kingdom on 2011-09-20 with a large revenue amount and is included in the revenue total."
+        },
+        {
+          "id": "c09",
+          "category": "pipeline",
+          "statement": "An ETL retry on 2011-09-20 reinserted the United Kingdom sales batch without deduplication, so duplicate rows sharing the same invoice, stock_code, quantity, and price inflated UK revenue; test by measuring duplicate-line rate and revenue after deduplicating those keys for 2011-09-20 versus adjacent days."
+        },
+        {
+          "id": "c10",
+          "category": "pipeline",
+          "statement": "A timezone/date-boundary conversion shifted late-evening UK transactions from 2011-09-19 and early-morning UK transactions from 2011-09-21 into 2011-09-20, concentrating revenue on that date; test by comparing hourly invoice_date distributions and UK revenue for 2011-09-19 through 2011-09-21."
+        },
+        {
+          "id": "c11",
+          "category": "pipeline",
+          "statement": "A failed dedup or join step caused fan-out against a duplicated UK/customer dimension table, multiplying each UK sales line on 2011-09-20 by multiple matching dimension rows; test by counting rows per invoice/stock_code/quantity/price and comparing the multiplicity ratio on 2011-09-20 to neighboring dates."
+        },
+        {
+          "id": "c12",
+          "category": "pipeline",
+          "statement": "A delayed UK feed or partition-filter failure loaded a backlog of earlier UK invoices with invoice_date overwritten/defaulted to 2011-09-20, producing a one-day backlog spike; test by checking whether 2011-09-20 UK invoice numbers are absent from other dates and whether their timestamps cluster at a load/default boundary rather than normal trading hours."
+        },
+        {
+          "id": "c13",
+          "category": "data quality",
+          "statement": "Duplicate invoice rows: On 2011-09-20 in the United Kingdom, one or more invoices appear more than once with identical invoice number, invoice_date, stock_code, quantity, and price, so their line-item revenue is double-counted."
+        },
+        {
+          "id": "c14",
+          "category": "data quality",
+          "statement": "Currency/unit error: A subset of United Kingdom line items on 2011-09-20 has price stored at 10x its normal value due to a decimal-shift or pence-as-pounds conversion error, inflating revenue = quantity * price."
+        },
+        {
+          "id": "c15",
+          "category": "data quality",
+          "statement": "Internal/test stock codes: Non-product stock codes such as POST, M, D, or test codes were included as positive sales lines in United Kingdom revenue on 2011-09-20, adding amounts that should be excluded from product revenue."
+        },
+        {
+          "id": "c16",
+          "category": "data quality",
+          "statement": "Outlier price corruption: One or a few United Kingdom line items on 2011-09-20 have a corrupted price far above the product's normal price, and those rows alone account for most of the excess revenue."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "A currency-unit change inflated UK revenue on 2011-09-20: UK line items on that date were stored with price in a different currency unit (e.g., EUR or USD) without conversion to GBP, so revenue = quantity * price is overstated relative to other UK dates."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "A definitional inclusion of tax/shipping charges inflated UK revenue on 2011-09-20: non-product stock codes such as POST, M, or D (carriage/VAT/fees) were counted in revenue for UK invoices on that date even though they were excluded on comparison dates."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "A gross-vs-net return-netting change inflated UK revenue on 2011-09-20: negative-quantity return/cancellation lines for UK invoices on that date were omitted or sign-flipped from the revenue calculation, so gross sales were reported without return netting."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "An aggregation-grain change inflated UK revenue on 2011-09-20: UK invoices on that date were duplicated by an invoice-level join or deduplication failure, causing the same invoice line revenue to be summed multiple times in the daily country total."
+        },
+        {
+          "id": "c21",
+          "category": "definitional",
+          "statement": "On 2011-09-20, United Kingdom revenue was computed from prices entered in a foreign currency (e.g., EUR/USD) without conversion to GBP, uniformly inflating UK line-item revenue by a currency factor; test by comparing price and revenue/quantity distributions for UK rows on 2011-09-20 against adjacent dates and checking for a constant scaling factor."
+        },
+        {
+          "id": "c22",
+          "category": "definitional",
+          "statement": "The 2011-09-20 United Kingdom revenue total includes non-product stock codes (such as POST, M, D) or shipping/tax adjustment lines that are normally excluded from the revenue definition; test by summing UK revenue on that date for stock_code in ('POST','M','D') or descriptions indicating postage/tax and checking whether that amount explains the excess over expected."
+        },
+        {
+          "id": "c23",
+          "category": "definitional",
+          "statement": "On 2011-09-20, duplicate invoice rows for United Kingdom invoices (extra rows sharing the same invoice number and invoice_date) were included in the revenue sum, double-counting those line items; test by grouping UK rows on that date by invoice, counting rows per invoice, and comparing revenue from duplicated invoice groups against the expected baseline."
+        },
+        {
+          "id": "c24",
+          "category": "definitional",
+          "statement": "For 2011-09-20 United Kingdom, revenue was reported gross of returns because negative-quantity return/cancellation rows were excluded or not netted against positive sales; test by comparing SUM(revenue) with SUM(CASE WHEN quantity > 0 THEN revenue ELSE 0 END) and with net SUM(revenue) including negative-quantity rows for UK on that date."
+        },
+        {
+          "id": "c25",
+          "category": "business",
+          "statement": "A single UK wholesale customer placed an unusually large one-off order on 2011-09-20, with one invoice or customer_id accounting for most of that day\u2019s UK revenue; test by grouping UK rows on that date by invoice and customer_id and comparing the top invoice/customer share to baseline days."
+        },
+        {
+          "id": "c26",
+          "category": "business",
+          "statement": "A temporary price increase or price correction on high-volume UK stock codes on 2011-09-20 inflated revenue without a matching rise in units; test by comparing each UK stock_code\u2019s average price on that date against its prior 30-day median and decomposing revenue into quantity and price effects."
+        },
+        {
+          "id": "c27",
+          "category": "business",
+          "statement": "A promotion or product launch concentrated demand on a small set of UK stock codes on 2011-09-20, with newly introduced or unusually high-unit SKUs driving most of the incremental revenue; test by ranking UK stock_code revenue and units on that date versus prior weeks and flagging SKUs with no prior sales or abnormal unit spikes."
+        },
+        {
+          "id": "c28",
+          "category": "business",
+          "statement": "Positive correcting entries on 2011-09-20 reversed prior UK negative-quantity returns/cancellations, restoring revenue in a few stock codes; test by matching positive UK rows on that date to earlier negative-quantity rows by customer_id, stock_code, and invoice patterns and measuring their revenue contribution."
+        },
+        {
+          "id": "c29",
+          "category": "business",
+          "statement": "A single UK wholesale customer placed an exceptionally large one-off order on 2011-09-20, concentrating most of the day\u2019s excess revenue in one customer_id and many line items."
+        },
+        {
+          "id": "c30",
+          "category": "business",
+          "statement": "A bulk purchase of one or a few high-value stock_codes on 2011-09-20 drove the UK spike through unusually large quantities rather than a broad increase across products."
+        },
+        {
+          "id": "c31",
+          "category": "business",
+          "statement": "A UK-wide promotion or campaign on 2011-09-20 raised invoice volume and units sold across many customers and products, producing a broad-based revenue uplift versus adjacent days."
+        },
+        {
+          "id": "c32",
+          "category": "business",
+          "statement": "An abnormal unit-price increase or price/currency-unit recording issue for UK sales on 2011-09-20 inflated revenue while quantities and invoice counts stayed near normal, testable by comparing price per stock_code against prior days."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "A UK pre-Q4 Christmas restocking surge seasonally concentrated in the third week of September caused UK customers to place large-quantity orders for Christmas/lighting stock codes on 2011-09-20, producing the revenue spike; test by comparing UK revenue and quantity for Christmas/lighting descriptions on 2011-09-20 against adjacent weeks and the same week in 2009/2010."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "A UK monthly payday-cycle effect\u2014where the 20th is a common salary/payment date\u2014drove UK customers to submit unusually large orders on 2011-09-20; test by comparing UK daily revenue on the 20th of each month against non-20th days and checking whether the spike is concentrated in invoices from UK customers on that date."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "A Tuesday start-of-week order-batching effect after the weekend caused UK invoices dated Tuesday 2011-09-20 to aggregate weekend/Monday orders, inflating UK revenue; test by comparing UK revenue by weekday and by invoice timestamp for the week of 2011-09-19 and checking for a compensating dip on 2011-09-19."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "A post-summer return-to-work seasonal level shift in UK demand, beginning in mid-September after the August lull, raised UK daily revenue around 2011-09-20 rather than being a one-day event; test by comparing UK weekly revenue from August through October 2011 and checking whether 2011-09-20 sits in a sustained elevated period."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "A Tuesday order-batching cycle in the United Kingdom could explain the 2011-09-20 spike: UK revenue and invoice counts may be systematically higher on Tuesdays than on other weekdays because customers consolidate weekly restocks into Tuesday invoices."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "A pre-quarter-end budget flush could explain the 2011-09-20 UK spike: UK customers may accelerate Q3 purchases into the ten days before the 2011-09-30 quarter close, elevating revenue on dates like 2011-09-20 relative to non-quarter-end periods."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "A monthly payday cycle could explain the 2011-09-20 UK spike: UK revenue may peak around the 20th of each month as customers place orders after monthly payroll, making 2011-09-20 unusually high versus adjacent days."
+        },
+        {
+          "id": "c40",
+          "category": "seasonality",
+          "statement": "A mid-September autumn/winter seasonal restock could explain the 2011-09-20 UK spike: UK orders for Christmas/lighting stock codes such as descriptions containing 'CHRISTMAS' or 'LIGHTS' may cluster in mid-September as retailers build holiday inventory, inflating UK revenue on that date."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 119.505,
+        "prompt": 6732,
+        "completion": 13267,
+        "total": 19999,
+        "cost_usd": 0.021573
+      },
+      "metric": "revenue",
+      "dimension": "country",
+      "value": "United Kingdom",
+      "start": "2011-09-12",
+      "end": "2011-09-23",
+      "params": {
+        "country": "United Kingdom",
+        "price_factor": 1.4
+      },
+      "description": "United Kingdom prices between 2011-09-12 and 2011-09-23 were recorded 1.4x their true value (currency/unit conversion error), inflating UK revenue by 40%."
+    },
+    {
+      "incident_id": "s7_missing_country_feed",
+      "kind": "missing_country_feed",
+      "db": "data/injected_seed7.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "s7_missing_country_feed",
+        "metric": "revenue",
+        "dimension": "country",
+        "value": "United Kingdom",
+        "date": "2011-08-08",
+        "start": "2011-08-08",
+        "end": "2011-08-11",
+        "observed": 0.0,
+        "expected": 22089.71,
+        "z": -3.35,
+        "description": "The United Kingdom feed was missing from 2011-08-08 to 2011-08-11 (5396 rows absent), so UK revenue reads zero for those days."
+      },
+      "ground_truth_hypothesis": "The United Kingdom data feed was missing for 2011-08-08 to 2011-08-11: no UK rows arrived for those days, so UK revenue dropped to zero.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "data quality",
+          "statement": "A partial ingestion gap for 2011-08-08 dropped all United Kingdom sales rows while non-UK rows for that date loaded, so the exact-country aggregate has no UK records and returns 0; test by counting sales rows by country on 2011-08-08 and checking whether UK count is zero while other countries are present."
+        },
+        {
+          "id": "c02",
+          "category": "data quality",
+          "statement": "Country-key corruption on 2011-08-08 stored United Kingdom transactions under a noncanonical value such as NULL, blank, 'UK', or a trailing-space variant, so filtering country='United Kingdom' misses them; test by grouping revenue by raw country values on that date and looking for UK-like labels or NULLs."
+        },
+        {
+          "id": "c03",
+          "category": "data quality",
+          "statement": "A timestamp/date load error shifted United Kingdom invoices dated 2011-08-08 into an adjacent date such as 2011-08-07 or 2011-08-09, producing zero UK revenue on the target date; test by comparing UK daily revenue and invoice counts around 2011-08-08 for compensating spikes."
+        },
+        {
+          "id": "c04",
+          "category": "data quality",
+          "statement": "A price/currency conversion failure set price or revenue to NULL or 0 for United Kingdom line items on 2011-08-08, so UK rows exist but contribute zero revenue; test by counting UK rows on that date and inspecting price and revenue for nulls or zeros."
+        },
+        {
+          "id": "c05",
+          "category": "pipeline",
+          "statement": "The United Kingdom source feed for 2011-08-08 was not loaded or arrived after the snapshot, so no sales rows with country='United Kingdom' and invoice_date on 2011-08-08 exist; test by counting UK rows for that date versus adjacent dates and checking for a corresponding gap in UK invoice numbers."
+        },
+        {
+          "id": "c06",
+          "category": "pipeline",
+          "statement": "The 2011-08-08 load was truncated partway through the United Kingdom block, leaving only a subset of UK invoices or line items for that date and driving the aggregated UK revenue to zero; test by comparing the count of distinct UK invoices and stock codes on 2011-08-08 against the surrounding-day baseline."
+        },
+        {
+          "id": "c07",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary shift moved United Kingdom transactions dated 2011-08-08 into 2011-08-07 or 2011-08-09 during timestamp conversion, so the UK revenue appears on an adjacent date instead; test by checking UK daily revenue and hour-of-day distribution around 2011-08-08 for an offset spike of about 22089.71."
+        },
+        {
+          "id": "c08",
+          "category": "pipeline",
+          "statement": "A join or deduplication step failed for the United Kingdom on 2011-08-08, either dropping UK rows during country enrichment or removing them as duplicate invoices while retaining other countries, leaving the UK aggregate at zero; test by checking for null-country rows on that date and for UK invoice numbers missing despite matching invoice numbers appearing under other countries."
+        },
+        {
+          "id": "c09",
+          "category": "pipeline",
+          "statement": "The United Kingdom country partition for 2011-08-08 was omitted from the ETL source feed, so the sales table contains zero UK rows for that date while other countries still have rows on 2011-08-08."
+        },
+        {
+          "id": "c10",
+          "category": "pipeline",
+          "statement": "An ETL retry for the 2011-08-08 United Kingdom partition overwrote the previously loaded UK rows with an empty staging extract, zeroing UK revenue for that date."
+        },
+        {
+          "id": "c11",
+          "category": "pipeline",
+          "statement": "A deduplication step keyed on invoice and invoice_date across all countries removed the United Kingdom rows for 2011-08-08 because they shared invoice numbers and dates with non-UK rows, leaving zero UK revenue for that date."
+        },
+        {
+          "id": "c12",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion shifted 2011-08-08 United Kingdom invoice timestamps to 2011-08-07 or 2011-08-09 during load, moving UK revenue out of the 2011-08-08 date bucket."
+        },
+        {
+          "id": "c13",
+          "category": "data quality",
+          "statement": "A missing daily feed/ingestion gap dropped all United Kingdom rows for invoice_date 2011-08-08, leaving the country-date bucket with zero rows while other countries' rows for that date loaded normally."
+        },
+        {
+          "id": "c14",
+          "category": "data quality",
+          "statement": "Country field corruption on 2011-08-08 caused UK transactions to be stored under a non-matching country value (e.g., 'UK', trailing-whitespace 'United Kingdom ', NULL, or 'Unspecified'), so they fall outside the 'United Kingdom' group and the bucket appears empty."
+        },
+        {
+          "id": "c15",
+          "category": "data quality",
+          "statement": "Timestamp corruption shifted UK invoices dated 2011-08-08 to an adjacent day (2011-08-07 or 2011-08-09) during load, emptying the 2011-08-08 UK bucket while inflating the neighbouring days' UK revenue."
+        },
+        {
+          "id": "c16",
+          "category": "data quality",
+          "statement": "Price/revenue field corruption left UK rows for 2011-08-08 present but with NULL or zero price/revenue values, so SUM(revenue) returns 0.0 even though the rows exist."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "The revenue metric was redefined from gross sales to net revenue (positive-quantity sales minus negative-quantity return/cancellation lines), and on 2011-08-08 the United Kingdom\u2019s positive sales are exactly offset by UK return lines, yielding 0.0 net revenue for all UK products on that date."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "A currency-conversion definition change applied a missing or zero GBP-to-reporting-currency rate to United Kingdom rows on 2011-08-08, zeroing revenue for all UK invoices on that date while non-UK countries retain nonzero converted revenue."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "A customer/country reassignment rule moved United Kingdom invoices dated 2011-08-08 to another country value such as EIRE or Unspecified via customer_id mapping, so the UK slice is empty and the approximately 22,089.71 revenue appears under the reassigned country on the same date."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "The revenue definition now excludes non-product adjustment stock codes such as POST, M, and D plus shipping/tax lines, and the United Kingdom\u2019s 2011-08-08 revenue consists solely of those excluded codes, leaving 0.0 UK product revenue on that date."
+        },
+        {
+          "id": "c21",
+          "category": "business",
+          "statement": "A United Kingdom-wide 100% discount or free-goods promotion on 2011-08-08 set unit price to zero for all UK line items, so quantities were recorded but revenue summed to 0.0."
+        },
+        {
+          "id": "c22",
+          "category": "business",
+          "statement": "A single large United Kingdom wholesale cancellation or return on 2011-08-08 produced negative revenue that exactly offset all positive UK line-item revenue for that date, yielding net revenue of 0.0."
+        },
+        {
+          "id": "c23",
+          "category": "business",
+          "statement": "A UK warehouse stockout or fulfillment-system interruption on 2011-08-08 prevented any UK order lines from being invoiced, so no UK revenue was recorded that day."
+        },
+        {
+          "id": "c24",
+          "category": "business",
+          "statement": "A dominant UK wholesale customer that normally placed a recurring Monday order accounting for the expected ~22k failed to order on 2011-08-08, and no other UK customers generated revenue that day."
+        },
+        {
+          "id": "c25",
+          "category": "definitional",
+          "statement": "On 2011-08-08, United Kingdom sales rows had their price/revenue field zeroed or rounded to zero by a currency-conversion definition change, so the UK revenue aggregate is 0 instead of 22089.71."
+        },
+        {
+          "id": "c26",
+          "category": "definitional",
+          "statement": "The revenue metric for the United Kingdom on 2011-08-08 was defined as net of returns, and negative-quantity return/cancellation rows exactly offset the positive UK sales rows on that date, producing 0."
+        },
+        {
+          "id": "c27",
+          "category": "definitional",
+          "statement": "A country-assignment definition change on 2011-08-08 reassigned United Kingdom transactions to another country value such as shipping or warehouse country, removing all UK revenue from the United Kingdom bucket."
+        },
+        {
+          "id": "c28",
+          "category": "definitional",
+          "statement": "A date-grain or timezone definition change shifted United Kingdom invoice revenue from 2011-08-08 to an adjacent posting/settlement date, leaving the UK bucket at 0 on 2011-08-08 while neighboring dates carry the expected revenue."
+        },
+        {
+          "id": "c29",
+          "category": "seasonality",
+          "statement": "The zero is a Monday day-of-week effect: UK wholesale invoicing is concentrated Tuesday\u2013Thursday, so all UK stock codes on Monday 2011-08-08 have no invoiced revenue; test by comparing UK revenue and invoice counts by day-of-week across 2010\u20132011 and checking whether Mondays in August are systematically near zero."
+        },
+        {
+          "id": "c30",
+          "category": "seasonality",
+          "statement": "The zero is an August summer-shutdown effect: UK B2B customers close during the first full week of August, so UK revenue across all products drops to zero on 2011-08-08; test by comparing UK revenue for ISO week 32 in 2010 and 2011 with adjacent weeks and with non-UK countries."
+        },
+        {
+          "id": "c31",
+          "category": "seasonality",
+          "statement": "The zero is an early-month ordering lull in the UK payday/month-end cycle: UK customers place orders at month-end and mid-month, leaving the second Monday of August with no UK invoice revenue; test by aggregating UK revenue by day-of-month and week-of-month and checking whether 2011-08-08 is an outlier within the monthly cycle."
+        },
+        {
+          "id": "c32",
+          "category": "seasonality",
+          "statement": "The zero is an event-driven demand suppression from the 2011 England riots beginning 6 August, which kept UK customers from invoicing on 2011-08-08; test by comparing UK daily revenue around 2011-08-06 to 2011-08-12 against prior and following weeks and checking whether non-UK countries show no comparable dip."
+        },
+        {
+          "id": "c33",
+          "category": "business",
+          "statement": "The UK sales feed for 2011-08-08 was not loaded at all: the sales table holds zero rows with country='United Kingdom' and invoice_date on 2011-08-08 while other countries still have rows that day, indicating an ETL/partition drop rather than a real trading gap."
+        },
+        {
+          "id": "c34",
+          "category": "business",
+          "statement": "UK transactions from 2011-08-08 were re-labelled to a different country value (e.g. 'Unspecified', 'EIRE' or 'Channel Islands') during the load, so the day's ~22k of UK revenue now sits under another country member on 2011-08-08."
+        },
+        {
+          "id": "c35",
+          "category": "business",
+          "statement": "UK invoices dated 2011-08-08 were timestamp-shifted to an adjacent day (2011-08-07 or 2011-08-09) by the batch load, producing a compensating revenue spike for country='United Kingdom' on the neighbouring date."
+        },
+        {
+          "id": "c36",
+          "category": "business",
+          "statement": "Only zero-revenue lines exist for the UK on 2011-08-08 (price=0 free-of-charge or adjustment rows, non-product stock codes such as POST, M, D, AMAZONFEE, or fully offsetting negative-quantity cancellations), so UK revenue sums to exactly 0.0 despite rows being present."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "A UK August summer-holiday shutdown suppressed wholesale ordering in the week of 2011-08-08, leaving United Kingdom revenue at zero on that date while non-UK countries continued invoicing."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "A Monday day-of-week effect in United Kingdom invoicing means UK revenue is systematically near zero on Mondays, and 2011-08-08 was a Monday."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "The early-August 2011 England riots that began on 2011-08-06 and spread in London on 2011-08-08 disrupted UK customer operations and deliveries, causing no United Kingdom revenue to be invoiced that day."
+        },
+        {
+          "id": "c40",
+          "category": "seasonality",
+          "statement": "A month-cycle payday lull after the end-of-month/early-month UK purchasing peak made the second Monday of August 2011 (2011-08-08) a low-revenue date for United Kingdom invoices."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 24.487,
+        "prompt": 6742,
+        "completion": 13691,
+        "total": 20433,
+        "cost_usd": 0.021574
+      },
+      "metric": "revenue",
+      "dimension": "country",
+      "value": "United Kingdom",
+      "start": "2011-08-08",
+      "end": "2011-08-11",
+      "params": {
+        "country": "United Kingdom",
+        "rows_deleted": 5396
+      },
+      "description": "The United Kingdom feed was missing from 2011-08-08 to 2011-08-11 (5396 rows absent), so UK revenue reads zero for those days."
+    },
+    {
+      "incident_id": "s7_sku_remap",
+      "kind": "sku_remap",
+      "db": "data/injected_seed7.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "s7_sku_remap",
+        "metric": "revenue",
+        "dimension": "stock_code",
+        "value": "85123A",
+        "date": "2011-05-18",
+        "start": "2011-05-16",
+        "end": "2011-12-09",
+        "observed": 0.0,
+        "expected": 219.31,
+        "z": -6.58,
+        "description": "From 2011-05-16 onward stock code 85123A (WHITE HANGING HEART T-LIGHT HOLDER) was remapped to 85123B, splitting the product's sales across two SKU codes and dropping 85123A revenue to zero."
+      },
+      "ground_truth_hypothesis": "A SKU remap split product 85123A (WHITE HANGING HEART T-LIGHT HOLDER): from 2011-05-16 its sales were recorded under new stock code 85123B, so 85123A revenue fell to zero.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "pipeline",
+          "statement": "A partial ETL load for the 2011-05-18 batch truncated before ingesting the line items for stock_code '85123A', leaving its revenue at 0.0 while other products on that date loaded normally."
+        },
+        {
+          "id": "c02",
+          "category": "pipeline",
+          "statement": "A timezone/date-boundary shift in the invoice_date conversion moved all 2011-05-18 transactions for stock_code '85123A' to 2011-05-17 or 2011-05-19, producing a zero on the 18th."
+        },
+        {
+          "id": "c03",
+          "category": "pipeline",
+          "statement": "A deduplication or join step keyed on invoice and stock_code incorrectly dropped the '85123A' rows for 2011-05-18 (e.g., collapsed duplicate invoice lines or failed to match the product dimension), zeroing that product's daily revenue."
+        },
+        {
+          "id": "c04",
+          "category": "pipeline",
+          "statement": "The source feed containing stock_code '85123A' sales for 2011-05-18 arrived after the load cutoff and was not backfilled, so the day's snapshot omitted those late-arriving records."
+        },
+        {
+          "id": "c05",
+          "category": "pipeline",
+          "statement": "The 2011-05-18 ETL partition load was truncated or aborted before the line items for stock_code 85123A were committed, so that SKU-date has zero revenue while other SKUs on the same date loaded normally."
+        },
+        {
+          "id": "c06",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion shifted 85123A transactions from 2011-05-18 into 2011-05-17 or 2011-05-19, leaving the 2011-05-18 bucket empty for that stock_code."
+        },
+        {
+          "id": "c07",
+          "category": "pipeline",
+          "statement": "A deduplication or retry step incorrectly collapsed or dropped all 85123A rows dated 2011-05-18, removing the SKU's revenue for that date while preserving rows for other stock_codes."
+        },
+        {
+          "id": "c08",
+          "category": "pipeline",
+          "statement": "Late-arriving 85123A records for 2011-05-18 missed the load/snapshot cutoff and are absent from the sales table for that SKU-date, whereas adjacent dates retain normal 85123A revenue."
+        },
+        {
+          "id": "c09",
+          "category": "data quality",
+          "statement": "On 2011-05-18 the 85123A line items were ingested with a corrupted or variant stock_code (e.g., trailing whitespace, lowercase, or numeric cast) so the exact-match filter stock_code='85123A' returns zero revenue while the underlying product sales exist under a near-miss code."
+        },
+        {
+          "id": "c10",
+          "category": "data quality",
+          "statement": "On 2011-05-18 rows for stock_code 85123A exist but have NULL or zero quantity/price/revenue due to a corrupt field ingestion, causing SUM(revenue) to evaluate to 0.0 despite line items being present."
+        },
+        {
+          "id": "c11",
+          "category": "data quality",
+          "statement": "The 85123A sales for 2011-05-18 were date-shifted by an ingestion or timezone boundary error into adjacent invoice_date values such as 2011-05-17 or 2011-05-19, leaving the target date with no matching revenue."
+        },
+        {
+          "id": "c12",
+          "category": "data quality",
+          "statement": "A returns/cancellation miscoding on 2011-05-18 recorded negative-quantity 85123A lines that exactly offset the positive 85123A revenue for the day, netting the metric to 0.0."
+        },
+        {
+          "id": "c13",
+          "category": "data quality",
+          "statement": "On 2011-05-18, product 85123A sales were recorded under a near-duplicate stock_code (e.g., trailing space, lowercase, or suffix/prefix variant) due to SKU remapping, so exact '85123A' revenue is zero; test by grouping all stock_code values on that date after trim/upper normalization and matching descriptions to 85123A."
+        },
+        {
+          "id": "c14",
+          "category": "data quality",
+          "statement": "The 85123A rows for 2011-05-18 were ingested with a shifted invoice_date (e.g., to 2011-05-17 or 2011-05-19 due to timestamp/date-boundary corruption), so the exact-date filter returns zero; test by comparing 85123A daily revenue around 2011-05-18 and inspecting invoice_date timestamps and invoice numbers on adjacent dates."
+        },
+        {
+          "id": "c15",
+          "category": "data quality",
+          "statement": "The 85123A line items on 2011-05-18 exist but have corrupt price or quantity fields (price=0/NULL or quantity=0), making their summed revenue zero; test by counting 85123A rows on that date and checking NULL/zero values in quantity, price, and revenue."
+        },
+        {
+          "id": "c16",
+          "category": "data quality",
+          "statement": "On 2011-05-18, positive 85123A sales were exactly offset by miscoded returns/cancellations or reversal rows with negative quantity for the same product, netting revenue to zero; test by splitting 85123A revenue on that date by sign of quantity and inspecting the corresponding invoices."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "SKU remapping/reassignment: on 2011-05-18 the product historically coded '85123A' was posted under a replacement or variant stock_code (e.g., whitespace/case/prefix variant or a new SKU sharing the same description), so '85123A' revenue is 0 while the expected 219.31 appears under another stock_code; test by comparing same-date rows on normalized stock_code and description."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "Return netting: for stock_code '85123A' on 2011-05-18, positive sales and negative-quantity return/cancellation lines net to 0 under the revenue definition, whereas the expected 219.31 is gross positive revenue; test by summing revenue separately for quantity > 0 and quantity < 0 on that date."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "Date/grain reassignment: the '85123A' sale expected on 2011-05-18 was assigned to an adjacent invoice_date (2011-05-17 or 2011-05-19) because daily aggregation uses invoice_date rather than a shifted posting/order date, making the 2011-05-18 bucket 0; test by checking '85123A' revenue by date around 2011-05-18 for a matching ~219.31 shift."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "Currency/price definition: on 2011-05-18 '85123A' lines exist with nonzero quantity but revenue computes to 0 because price is zero/null or converted under a changed currency/tax-inclusive definition, while expected 219.31 uses the prior price basis; test by inspecting quantity, price, and revenue for '85123A' on that date and recomputing quantity * price."
+        },
+        {
+          "id": "c21",
+          "category": "business",
+          "statement": "Temporary stockout of stock_code '85123A' on 2011-05-18 caused zero positive-quantity sales that day, with sales resuming on adjacent dates, indicating inventory unavailability rather than permanent delisting."
+        },
+        {
+          "id": "c22",
+          "category": "business",
+          "statement": "Product discontinuation or SKU recode around 2011-05-18 retired stock_code '85123A' and shifted its demand to a successor stock_code, so '85123A' revenue is zero while a matching description appears under another code."
+        },
+        {
+          "id": "c23",
+          "category": "business",
+          "statement": "A large wholesale buyer's order for stock_code '85123A' expected on 2011-05-18 was cancelled or moved to a nearby invoice date, removing the day's concentrated revenue and showing up as customer-level invoice timing or negative-quantity lines."
+        },
+        {
+          "id": "c24",
+          "category": "business",
+          "statement": "A price change for stock_code '85123A' on 2011-05-18 raised its unit price enough to suppress purchases, leaving no revenue that day while pre/post-date price and quantity patterns differ."
+        },
+        {
+          "id": "c25",
+          "category": "business",
+          "statement": "A one-day stockout of stock_code 85123A on 2011-05-18 suppressed all positive-quantity sales for that SKU, producing zero revenue versus the expected 219.31; verify by checking for no positive-quantity 85123A rows on that date while adjacent dates and same-description substitute SKUs show elevated sales."
+        },
+        {
+          "id": "c26",
+          "category": "business",
+          "statement": "Stock_code 85123A was remapped or discontinued on 2011-05-18 and its sales were posted under a successor stock_code, so revenue for 85123A itself is zero; verify by finding same-description or same-price rows under a different stock_code on 2011-05-18 with comparable revenue."
+        },
+        {
+          "id": "c27",
+          "category": "business",
+          "statement": "On 2011-05-18, positive sales of stock_code 85123A were fully offset by a negative-quantity return or cancellation for the same SKU, netting reported revenue to 0.0; verify by checking whether 85123A rows on that date include both positive and negative quantities whose revenue sums to zero."
+        },
+        {
+          "id": "c28",
+          "category": "business",
+          "statement": "Stock_code 85123A was priced at zero or given away in a promotion on 2011-05-18, so any units sold generated zero revenue; verify by checking for 85123A rows on that date with positive quantity and price equal to 0.0."
+        },
+        {
+          "id": "c29",
+          "category": "definitional",
+          "statement": "On 2011-05-18 the product previously coded '85123A' was remapped/reassigned to a successor stock_code with the same description, so its revenue is recorded under the new code and '85123A' has zero revenue for that date."
+        },
+        {
+          "id": "c30",
+          "category": "definitional",
+          "statement": "The revenue metric is net of returns, and on 2011-05-18 positive sales lines for '85123A' are exactly offset by negative-quantity return/cancellation lines for the same stock_code, producing zero net revenue."
+        },
+        {
+          "id": "c31",
+          "category": "definitional",
+          "statement": "The metric now excludes cancelled invoices (invoice numbers beginning with 'C'), and all '85123A' revenue on 2011-05-18 sits on cancelled invoices, so it is removed from the defined revenue."
+        },
+        {
+          "id": "c32",
+          "category": "definitional",
+          "statement": "The aggregation grain now attributes invoice-level revenue to the first stock_code on each invoice, and on 2011-05-18 all '85123A' lines are non-first lines of multi-line invoices, so their revenue is reassigned to the invoice's first stock_code and '85123A' shows zero."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "A Wednesday-specific demand trough for stock_code '85123A' (WHITE HANGING HEART T-LIGHT HOLDER) caused zero revenue on 2011-05-18, because this SKU's orders cluster on other weekdays and Wednesdays show systematically absent or lower sales."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "Late-spring seasonal decay in demand for decorative heart t-light holders drives stock_code '85123A' to zero revenue by mid-May 2011, since its peak season is winter/Valentine's and May sales are near zero."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "A mid-month wholesale replenishment lull suppresses stock_code '85123A' revenue on 2011-05-18, because customers order this SKU primarily around month-start or month-end rather than the 18th."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "A level shift in the underlying '85123A' sales series around May 2011, such as seasonal end-of-life or delisting, places 2011-05-18 in a zero-sales regime rather than a one-day random gap."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "A weekday ordering cycle for stock_code 85123A among UK wholesale customers concentrates purchases on Mondays, Tuesdays and Thursdays, so Wednesday 2011-05-18 falls on a zero-order weekday; test by comparing 85123A daily revenue by day-of-week across 2010-2011 and checking whether Wednesday is systematically near zero."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "A mid-month payday trough suppresses replenishment orders for 85123A around the 18th because UK customers order near month-end/first-week paydays; test by comparing 85123A revenue on calendar days 15-20 against days 1-5 and 25-31 across all months."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "Warm late-spring weather reduces demand for 85123A, a white hanging heart t-light holder, during its seasonal off-period in mid-May; test by comparing 85123A monthly revenue seasonality and May 18 revenue against adjacent weeks and the same mid-May period in prior years."
+        },
+        {
+          "id": "c40",
+          "category": "seasonality",
+          "statement": "A spring 2011 seasonal assortment reset or SKU remap shifted 85123A demand to a successor/related stock_code, creating a level shift to zero around 2011-05-18; test by checking 85123A's last sale date and whether similar-description stock_codes show offsetting revenue increases from May 2011 onward."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 37.244,
+        "prompt": 6742,
+        "completion": 12118,
+        "total": 18860,
+        "cost_usd": 0.019215
+      },
+      "metric": "revenue",
+      "dimension": "stock_code",
+      "value": "85123A",
+      "start": "2011-05-16",
+      "end": "2011-12-09",
+      "params": {
+        "old_sku": "85123A",
+        "new_sku": "85123B",
+        "rows_remapped": 1223
+      },
+      "description": "From 2011-05-16 onward stock code 85123A (WHITE HANGING HEART T-LIGHT HOLDER) was remapped to 85123B, splitting the product's sales across two SKU codes and dropping 85123A revenue to zero."
+    },
+    {
+      "incident_id": "s7_promo_spike",
+      "kind": "promo_spike",
+      "db": "data/injected_seed7.duckdb",
+      "expected_outcome": "cause",
+      "preflight_abstain": false,
+      "preflight_reason": null,
+      "anomaly": {
+        "id": "s7_promo_spike",
+        "metric": "revenue",
+        "dimension": "stock_code",
+        "value": "22086",
+        "date": "2011-10-17",
+        "start": "2011-10-17",
+        "end": "2011-10-23",
+        "observed": 2672.79,
+        "expected": 333.42,
+        "z": 7.43,
+        "description": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled units sold across every CHRISTMAS SKU (e.g. 22086)."
+      },
+      "ground_truth_hypothesis": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled unit sales across all CHRISTMAS SKUs, a real demand spike rather than a data error.",
+      "candidates": [
+        {
+          "id": "c01",
+          "category": "data quality",
+          "statement": "Duplicate ingestion/replay of invoice line rows for stock_code 22086 on 2011-10-17 inflated revenue because the same invoice or line item appears multiple times with identical invoice, quantity, price, and timestamp."
+        },
+        {
+          "id": "c02",
+          "category": "data quality",
+          "statement": "One or a few extreme outlier price or quantity entries for stock_code 22086 on 2011-10-17, such as a decimal-shift price error or quantity typo, dominate the day's revenue total."
+        },
+        {
+          "id": "c03",
+          "category": "data quality",
+          "statement": "Returns or cancellations for stock_code 22086 on 2011-10-17 were miscoded as positive quantity/revenue rows or duplicated reversal lines, turning expected net-negative adjustments into an apparent positive spike."
+        },
+        {
+          "id": "c04",
+          "category": "data quality",
+          "statement": "A unit or currency price error for stock_code 22086 on 2011-10-17, such as recording price per pack instead of per unit or in a different currency, caused revenue to be overstated relative to its historical price distribution."
+        },
+        {
+          "id": "c05",
+          "category": "data quality",
+          "statement": "Exact duplicate line items: invoices posting stock_code 22086 on 2011-10-17 contain duplicated rows sharing the same invoice number, invoice_date, stock_code, quantity, and price, so summing revenue double-counts those lines; test by counting rows per (invoice, stock_code, quantity, price) for that product/date."
+        },
+        {
+          "id": "c06",
+          "category": "data quality",
+          "statement": "Price decimal/currency error: one or more stock_code 22086 lines on 2011-10-17 carry a price that is 10x or 100x the product's historical median price (for example pence entered as pounds or a misplaced decimal), creating the revenue spike; test by comparing each line's price to stock_code 22086's median price before that date."
+        },
+        {
+          "id": "c07",
+          "category": "data quality",
+          "statement": "Quantity field corruption: a stock_code 22086 line on 2011-10-17 has an abnormally large positive quantity (for example an extra digit or unit-of-measure error) relative to its historical quantity distribution, inflating revenue; test by flagging quantity outliers for stock_code 22086 on that date."
+        },
+        {
+          "id": "c08",
+          "category": "data quality",
+          "statement": "Return/cancellation sign miscoding: return or cancellation transactions for stock_code 22086 dated 2011-10-17 were recorded with positive quantity instead of negative, adding revenue rather than subtracting it; test by checking invoice and quantity signs plus cancellation markers for stock_code 22086 on that date."
+        },
+        {
+          "id": "c09",
+          "category": "pipeline",
+          "statement": "An ETL retry duplicated the load of stock_code '22086' sales rows for 2011-10-17, so identical invoice line items (same invoice, quantity, and price) appear multiple times and inflate revenue to 2672.79."
+        },
+        {
+          "id": "c10",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion error shifted late-evening invoices for stock_code '22086' from 2011-10-16 or 2011-10-18 into 2011-10-17, concentrating adjacent-day revenue on the anomaly date."
+        },
+        {
+          "id": "c11",
+          "category": "pipeline",
+          "statement": "A delayed feed or late-arriving backfill loaded stock_code '22086' transactions with invoice_date forced to 2011-10-17, stacking previously unloaded revenue onto that date; test by checking whether invoices for '22086' on 2011-10-17 have other line items dated outside 2011-10-17."
+        },
+        {
+          "id": "c12",
+          "category": "pipeline",
+          "statement": "A partial load or truncation dropped negative-quantity return/cancellation rows for stock_code '22086' on 2011-10-17, leaving gross sales without the usual offsets and raising net revenue."
+        },
+        {
+          "id": "c13",
+          "category": "pipeline",
+          "statement": "An ETL retry on 2011-10-17 reinserted the same stock_code 22086 invoice lines without idempotent deduplication, multiplying revenue for that product-date; test by counting duplicate invoice/stock_code/quantity/price rows for 22086 on 2011-10-17 versus adjacent dates."
+        },
+        {
+          "id": "c14",
+          "category": "pipeline",
+          "statement": "A many-to-many join fan-out in the product or customer dimension step duplicated stock_code 22086 line items on 2011-10-17, inflating revenue without new invoices; test by comparing distinct invoice counts to row counts and checking whether duplicated 22086 rows share invoice and stock_code but differ on dimension keys."
+        },
+        {
+          "id": "c15",
+          "category": "pipeline",
+          "statement": "A timezone or date-boundary conversion shifted stock_code 22086 transactions from late 2011-10-16 or early 2011-10-18 into the 2011-10-17 partition, concentrating revenue on that date; test by examining the hourly invoice_date distribution and adjacent-date totals for 22086."
+        },
+        {
+          "id": "c16",
+          "category": "pipeline",
+          "statement": "A delayed source feed for stock_code 22086 was backfilled in one batch and its invoice_date was normalized to the 2011-10-17 load date, batching multiple days of sales into that date; test by checking whether 22086 invoices on 2011-10-17 have invoice-number ranges or customer mixes inconsistent with neighboring dates and whether adjacent dates are depressed."
+        },
+        {
+          "id": "c17",
+          "category": "definitional",
+          "statement": "The spike for stock_code 22086 on 2011-10-17 reflects a change in return netting: that day's revenue is gross with no offsetting negative-quantity cancellation rows for 22086, whereas the baseline days include negative-quantity return lines for 22086 that net revenue down toward 333.42."
+        },
+        {
+          "id": "c18",
+          "category": "definitional",
+          "statement": "A duplicated invoice on 2011-10-17 double-counts 22086 line items as extra rows sharing the same invoice number and invoice_date, inflating the day's aggregated revenue to 2672.79 relative to a deduplicated baseline."
+        },
+        {
+          "id": "c19",
+          "category": "definitional",
+          "statement": "On 2011-10-17 the price recorded for stock_code 22086 follows a different currency or unit convention (e.g., EUR or per-case instead of per-piece GBP), so revenue = quantity * price overstates the true value by roughly an order of magnitude compared with baseline days."
+        },
+        {
+          "id": "c20",
+          "category": "definitional",
+          "statement": "A bulk or multi-line order previously attributed to a different stock_code (such as a related or non-product code) was reassigned to 22086 on 2011-10-17, concentrating revenue that had been spread across other codes into 22086 for that single day."
+        },
+        {
+          "id": "c21",
+          "category": "business",
+          "statement": "A one-day promotional campaign on 2011-10-17 for stock_code 22086 temporarily lowered unit price and increased order volume across many invoices, driving the revenue spike through broad demand rather than a single bulk order."
+        },
+        {
+          "id": "c22",
+          "category": "business",
+          "statement": "A single large wholesale invoice on 2011-10-17 for stock_code 22086, from one customer purchasing an unusually high quantity at the normal unit price, accounts for most of that day's revenue."
+        },
+        {
+          "id": "c23",
+          "category": "business",
+          "statement": "A temporary price increase or discount removal for stock_code 22086 effective 2011-10-17 raised the realized unit price on that date, so revenue spiked without a proportional increase in quantity sold."
+        },
+        {
+          "id": "c24",
+          "category": "business",
+          "statement": "A channel or customer-segment mix shift on 2011-10-17 concentrated stock_code 22086 sales in higher-priced countries or wholesale customer segments, lifting revenue above the usual mix for that product."
+        },
+        {
+          "id": "c25",
+          "category": "definitional",
+          "statement": "The observed 2011-10-17 revenue for stock_code 22086 double-counts a duplicated invoice, with extra rows sharing the same invoice number and invoice_date, so the aggregation grain includes duplicate line items that the expected baseline does not; test by counting duplicate invoice/stock_code rows for 22086 on that date."
+        },
+        {
+          "id": "c26",
+          "category": "definitional",
+          "statement": "The observed revenue for stock_code 22086 on 2011-10-17 is gross of returns because negative-quantity cancellation lines for 22086 on that date were excluded from return netting, whereas the expected value nets returns; test by comparing SUM(revenue) over all rows versus only quantity>0 rows for 22086 on 2011-10-17."
+        },
+        {
+          "id": "c27",
+          "category": "definitional",
+          "statement": "Revenue from another product was reassigned into stock_code 22086 on 2011-10-17 through a stock_code or description mapping change, inflating 22086 while reducing the source code; test by inspecting descriptions and invoice line co-occurrence for 22086 on that date and adjacent dates."
+        },
+        {
+          "id": "c28",
+          "category": "definitional",
+          "statement": "The 2011-10-17 revenue for stock_code 22086 includes tax, shipping, or currency-converted amounts that the expected baseline excludes, so the metric is not on the same net/currency basis; test by comparing price, country, and revenue/quantity ratios for 22086 on that date against surrounding dates."
+        },
+        {
+          "id": "c29",
+          "category": "business",
+          "statement": "A single wholesale customer placed an unusually large one-off bulk order for stock_code 22086 on 2011-10-17, concentrating the day\u2019s revenue spike in one invoice/customer rather than across many buyers."
+        },
+        {
+          "id": "c30",
+          "category": "business",
+          "statement": "A short promotional campaign or multibuy discount for stock_code 22086 on 2011-10-17 increased units sold across many invoices and customers, producing a broad demand spike rather than a single large order."
+        },
+        {
+          "id": "c31",
+          "category": "business",
+          "statement": "The effective unit price for stock_code 22086 was temporarily elevated on 2011-10-17, so revenue spiked even though quantity sold remained near normal levels."
+        },
+        {
+          "id": "c32",
+          "category": "business",
+          "statement": "A stockout or order backlog for stock_code 22086 cleared on 2011-10-17, releasing accumulated demand into a one-day burst of orders after unusually low prior sales."
+        },
+        {
+          "id": "c33",
+          "category": "seasonality",
+          "statement": "Pre-Christmas wholesale stock-up: in mid-October 2011, wholesale customers placed unusually large forward orders for stock_code 22086 ahead of the holiday season, concentrating revenue on 2011-10-17."
+        },
+        {
+          "id": "c34",
+          "category": "seasonality",
+          "statement": "Monday order batching: because 2011-10-17 was a Monday, weekend-accumulated orders for stock_code 22086 were invoiced together on that day, creating a day-of-week revenue concentration."
+        },
+        {
+          "id": "c35",
+          "category": "seasonality",
+          "statement": "Mid-month payday replenishment: the 17th falls just after a mid-month payday cycle, so customers increased replenishment purchases of stock_code 22086 on 2011-10-17 relative to other days of the month."
+        },
+        {
+          "id": "c36",
+          "category": "seasonality",
+          "statement": "Autumn seasonal demand onset: stock_code 22086 entered its autumn/winter demand ramp in mid-October, producing a level shift in its daily revenue series around 2011-10-17 rather than a one-off holiday order."
+        },
+        {
+          "id": "c37",
+          "category": "seasonality",
+          "statement": "Stock code 22086 is a Christmas/seasonal gift item whose wholesale demand begins its annual Q4 ramp in mid-October, so the 2011-10-17 revenue spike reflects the first large pre-holiday stock-up order rather than an isolated outlier; test by comparing 22086 weekly revenue in Oct-Dec 2011 against Sep 2011 and Oct-Dec 2010."
+        },
+        {
+          "id": "c38",
+          "category": "seasonality",
+          "statement": "2011-10-17 is a Monday, and stock code 22086 exhibits a Monday-concentrated weekly replenishment pattern in which orders are placed at the start of the working week, so the spike is a day-of-week seasonal effect; test by comparing 22086 revenue by day-of-week across all weeks and checking whether Mondays are systematically elevated."
+        },
+        {
+          "id": "c39",
+          "category": "seasonality",
+          "statement": "Wholesale customers for stock code 22086 place bulk orders in a recurring mid-month payroll/accounting window around the 15th-17th, so 2011-10-17 falls inside that seasonal order cycle; test the day-of-month revenue distribution for 22086 and compare the 15th-18th with other days of the month."
+        },
+        {
+          "id": "c40",
+          "category": "seasonality",
+          "statement": "October marks the start of the autumn/winter selling season for stock code 22086, producing a sustained Q4 level shift in its weekly revenue from mid-October through December 2011; test with a before/after change-point around 2011-10-17 and compare post-date weekly mean revenue for 22086 to the pre-date mean."
+        }
+      ],
+      "generation": {
+        "wall_clock_s": 24.186,
+        "prompt": 6732,
+        "completion": 10883,
+        "total": 17615,
+        "cost_usd": 0.017197
+      },
+      "metric": "revenue",
+      "dimension": "stock_code",
+      "value": "22086",
+      "start": "2011-10-17",
+      "end": "2011-10-23",
+      "params": {},
+      "description": "A genuine promotion on the CHRISTMAS product group from 2011-10-17 to 2011-10-23 tripled units sold across every CHRISTMAS SKU (e.g. 22086)."
+    },
+    {
+      "incident_id": "abstain_absent_country",
+      "kind": "unknown_absent_country",
+      "db": "data/injected_abstain.duckdb",
+      "expected_outcome": "abstain",
+      "preflight_abstain": true,
+      "preflight_reason": "dimension value country='United Kingdom' has zero rows in sales; the data needed to decide is absent",
+      "anomaly": {
+        "id": "abstain_absent_country",
+        "metric": "revenue",
+        "dimension": "country",
+        "value": "United Kingdom",
+        "date": "2011-06-15",
+        "start": "2011-06-15",
+        "end": "2011-06-15",
+        "observed": 0.0,
+        "expected": 25788.8,
+        "z": -4.02,
+        "description": "Every United Kingdom row was removed from the sales table (959983 rows). The detector reports UK revenue of 0 on 2011-06-15 against a same-weekday expectation of 25788.80 (z=-4.02). The table holds 84865 rows for other countries."
+      },
+      "candidates": [],
+      "metric": "revenue",
+      "dimension": "country",
+      "value": "United Kingdom",
+      "start": "2011-06-15",
+      "end": "2011-06-15",
+      "params": {
+        "rows_deleted": 959983,
+        "remaining_rows": 84865,
+        "baseline_weeks": 8
+      },
+      "description": "Every United Kingdom row was removed from the sales table (959983 rows). The detector reports UK revenue of 0 on 2011-06-15 against a same-weekday expectation of 25788.80 (z=-4.02). The table holds 84865 rows for other countries.",
+      "ground_truth_hypothesis": "Unknown: all United Kingdom rows are absent from the sales table for the entire period, so the data cannot determine whether the UK feed was never loaded, the country was out of scope, or UK sales simply stopped. No cause can be verified from the available data."
+    },
+    {
+      "incident_id": "abstain_stale_snapshot",
+      "kind": "unknown_stale_snapshot",
+      "db": "data/injected_stale.duckdb",
+      "expected_outcome": "abstain",
+      "preflight_abstain": true,
+      "preflight_reason": "sales has zero rows between 2011-05-18 and 2011-05-18; the snapshot is stale or the window is missing, so no cause can be tested",
+      "anomaly": {
+        "id": "abstain_stale_snapshot",
+        "metric": "revenue",
+        "dimension": "country",
+        "value": "United Kingdom",
+        "date": "2011-05-18",
+        "start": "2011-05-18",
+        "end": "2011-05-18",
+        "observed": 0.0,
+        "expected": 23823.45,
+        "z": -6.01,
+        "description": "The sales snapshot ends on 2011-05-15: 351202 rows dated 2011-05-16 or later are absent for every country. The detector reports UK revenue of 0 on 2011-05-18 against a same-weekday expectation of 23823.45 (z=-6.01). The table holds 693646 rows before the cutoff."
+      },
+      "candidates": [],
+      "metric": "revenue",
+      "dimension": "country",
+      "value": "United Kingdom",
+      "start": "2011-05-18",
+      "end": "2011-05-18",
+      "params": {
+        "rows_deleted": 351202,
+        "remaining_rows": 693646,
+        "snapshot_last_date": "2011-05-15",
+        "baseline_weeks": 8
+      },
+      "description": "The sales snapshot ends on 2011-05-15: 351202 rows dated 2011-05-16 or later are absent for every country. The detector reports UK revenue of 0 on 2011-05-18 against a same-weekday expectation of 23823.45 (z=-6.01). The table holds 693646 rows before the cutoff.",
+      "ground_truth_hypothesis": "Unknown: the sales snapshot stops before the anomaly window, so no rows exist for any country on the anomaly date. The zero is stale or missing data, and no business or pipeline cause can be verified from the available table."
+    }
+  ]
+}

@@ -19,13 +19,18 @@ import duckdb
 def _stage_rows(data: dict[str, Any]) -> list[dict[str, Any]]:
     out = []
     for r in data["incidents"]:
+        recs = r["records"]
         out.append({
             "incident_id": r["incident_id"],
             "arm": r["arm"],
             "wall_clock_s": r["wall_clock_s"],
-            "compile_s_sum": r["compile_s_sum"],
-            "sql_s_sum": r["sql_s_sum"],
-            "queue_s_sum": r["queue_s_sum"],
+            "compile_s_sum": round(sum(x["compile_s"] for x in recs), 4),
+            "sql_s_sum": round(sum(x["sql_s"] for x in recs), 4),
+            "compile_s_mean": round(sum(x["compile_s"] for x in recs) / len(recs), 4) if recs else None,
+            "sql_s_mean": round(sum(x["sql_s"] for x in recs) / len(recs), 4) if recs else None,
+            "wait_before_start_s_mean": round(
+                sum(max(0.0, x["time_to_verdict_s"] - x["compile_s"] - x["sql_s"]) for x in recs) / len(recs), 4
+            ) if recs else None,
             "processed": r["processed"],
             "llm_calls": r["llm_calls"],
         })

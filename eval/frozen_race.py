@@ -344,9 +344,9 @@ def summarize_arm(incident: dict[str, Any], arm: dict[str, Any]) -> dict[str, An
         "wall_clock_s": arm["wall_clock_s"],
         "compile_s_sum": round(sum(r["compile_s"] for r in records), 4),
         "sql_s_sum": round(sum(r["sql_s"] for r in records), 4),
-        "queue_s_sum": round(
-            sum(max(0.0, r["time_to_verdict_s"] - r["compile_s"] - r["sql_s"]) for r in records), 4
-        ),
+        "queue_s_mean": round(
+            statistics.mean(max(0.0, r["time_to_verdict_s"] - r["compile_s"] - r["sql_s"]) for r in records), 4
+        ) if records else None,
         "tokens": arm["usage"]["total"],
         "prompt_tokens": arm["usage"]["prompt"],
         "completion_tokens": arm["usage"]["completion"],

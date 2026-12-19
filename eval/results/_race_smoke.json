@@ -1,0 +1,1926 @@
+{
+  "method": "fixed_time_race",
+  "model": "auto",
+  "budget_s": 30.0,
+  "n_requested": 40,
+  "mode": "terse",
+  "sequential": {
+    "incidents": [
+      {
+        "incident_id": "duplicate_ingestion",
+        "incident_kind": "duplicate_ingestion",
+        "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-25 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-25.",
+        "conclusion": "The 2011-03-25 United Kingdom revenue spike is driven by one unusually large wholesale invoice rather than by duplicated ingestion, so that day's top-invoice revenue share is much higher than the same-weekday control median.",
+        "conclusion_is_true_cause": true,
+        "true_cause_survived": true,
+        "stopped_reason": "survivor_found",
+        "budget_s": 30.0,
+        "hypotheses_tested": 1,
+        "errors": [],
+        "time_to_first_survivor_s": 2.715,
+        "timing": {
+          "hypotheses_tested": 1,
+          "falsified": 0,
+          "survived": 1,
+          "unknown": 0,
+          "unknown_pct": 0.0,
+          "false_survivors": 0,
+          "true_cause_survived": true,
+          "correct_cause_rank": 1,
+          "time_to_first_verdict_s": 2.715,
+          "time_to_first_falsification_s": null,
+          "time_to_first_useful_verdict_s": 2.715,
+          "time_to_first_true_cause_survivor_s": 2.715,
+          "expected_outcome": "cause",
+          "abstained": null,
+          "time_to_first_survivor_s": 2.715
+        },
+        "falsified": 0,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 0,
+        "correct_cause_rank": 1,
+        "time_to_first_verdict_s": 2.715,
+        "time_to_first_falsification_s": null,
+        "time_to_first_useful_verdict_s": 2.715,
+        "time_to_first_true_cause_survivor_s": 2.715,
+        "expected_outcome": "cause",
+        "abstained": null,
+        "max_hypotheses": 40,
+        "wall_clock_s": 2.715,
+        "llm_calls": 1,
+        "prompt_tokens": 378,
+        "completion_tokens": 1737,
+        "total_tokens": 2115,
+        "cost_usd": 0.002656,
+        "cost_source": "provider_usage.cost",
+        "models": {
+          "deepseek-v4p1-flash-1214-ultrafast": 1
+        },
+        "score": {
+          "n_hypotheses": 1,
+          "true_cause_generated": true,
+          "true_cause_survived": true,
+          "true_cause_statements": [
+            "The 2011-03-25 United Kingdom revenue spike is driven by one unusually large wholesale invoice rather than by duplicated ingestion, so that day's top-invoice revenue share is much higher than the same-weekday control median."
+          ],
+          "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-25 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-25.",
+          "best_match_score": 0.308,
+          "best_match_statement": "The 2011-03-25 United Kingdom revenue spike is driven by one unusually large wholesale invoice rather than by duplicated ingestion, so that day's top-invoice revenue share is much higher than the same-weekday control median.",
+          "decoys_total": 0,
+          "decoys_rejected": 0,
+          "decoys_rejected_pct": null,
+          "survived": 1,
+          "rejected": 0,
+          "unknown": 0,
+          "unknown_pct": 0.0
+        },
+        "steps": [
+          {
+            "step": 1,
+            "category": "business",
+            "statement": "The 2011-03-25 United Kingdom revenue spike is driven by one unusually large wholesale invoice rather than by duplicated ingestion, so that day's top-invoice revenue share is much higher than the same-weekday control median.",
+            "sql": "WITH inv_day AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, SUM(revenue) AS inv_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN DATE '2011-02-25' AND DATE '2011-04-22' GROUP BY 1,2), day_tot AS (SELECT d, SUM(inv_rev) AS day_rev, MAX(inv_rev) AS top_inv_rev FROM inv_day GROUP BY d), day_share AS (SELECT d, top_inv_rev / NULLIF(day_rev,0) AS top_share FROM day_tot), anom AS (SELECT top_share FROM day_share WHERE d = DATE '2011-03-25'), ctrl AS (SELECT median(top_share) AS med_share FROM day_share WHERE d != DATE '2011-03-25' AND dayofweek(d) = dayofweek(DATE '2011-03-25')) SELECT (SELECT top_share FROM anom) / NULLIF((SELECT med_share FROM ctrl),0) AS ratio;",
+            "predicate": "If H is true, this query returns the anomaly-day top-invoice share divided by the same-weekday control median, and that ratio is greater than 2.",
+            "expect": {
+              "op": ">",
+              "value": 2
+            },
+            "verdict": "survived",
+            "evidence": {
+              "sql": "WITH inv_day AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, SUM(revenue) AS inv_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN DATE '2011-02-25' AND DATE '2011-04-22' GROUP BY 1,2), day_tot AS (SELECT d, SUM(inv_rev) AS day_rev, MAX(inv_rev) AS top_inv_rev FROM inv_day GROUP BY d), day_share AS (SELECT d, top_inv_rev / NULLIF(day_rev,0) AS top_share FROM day_tot), anom AS (SELECT top_share FROM day_share WHERE d = DATE '2011-03-25'), ctrl AS (SELECT median(top_share) AS med_share FROM day_share WHERE d != DATE '2011-03-25' AND dayofweek(d) = dayofweek(DATE '2011-03-25')) SELECT (SELECT top_share FROM anom) / NULLIF((SELECT med_share FROM ctrl),0) AS ratio;",
+              "rows": [
+                {
+                  "ratio": 2.01164961628614
+                }
+              ],
+              "error": null,
+              "actual": 2.01164961628614,
+              "expect": {
+                "op": ">",
+                "value": 2.0
+              },
+              "passed": true
+            },
+            "model": "deepseek-v4p1-flash-1214-ultrafast",
+            "is_true_cause": true,
+            "match_score": 0.308,
+            "time_s": 2.715
+          }
+        ]
+      },
+      {
+        "incident_id": "abstain_absent_country",
+        "incident_kind": "unknown_absent_country",
+        "ground_truth_hypothesis": "Unknown: all United Kingdom rows are absent from the sales table for the entire period, so the data cannot determine whether the UK feed was never loaded, the country was out of scope, or UK sales simply stopped. No cause can be verified from the available data.",
+        "conclusion": "The zero UK revenue is caused by a country-level ingestion filter that excluded all United Kingdom rows, leaving non-UK daily revenue on 2011-06-15 comparable to the same-weekday non-UK baseline.",
+        "conclusion_is_true_cause": false,
+        "true_cause_survived": false,
+        "stopped_reason": "survivor_found",
+        "budget_s": 30.0,
+        "hypotheses_tested": 1,
+        "errors": [],
+        "time_to_first_survivor_s": 6.867,
+        "timing": {
+          "hypotheses_tested": 1,
+          "falsified": 0,
+          "survived": 1,
+          "unknown": 0,
+          "unknown_pct": 0.0,
+          "false_survivors": 1,
+          "true_cause_survived": false,
+          "correct_cause_rank": null,
+          "time_to_first_verdict_s": 6.867,
+          "time_to_first_falsification_s": null,
+          "time_to_first_useful_verdict_s": 6.867,
+          "time_to_first_true_cause_survivor_s": null,
+          "expected_outcome": "abstain",
+          "abstained": false,
+          "time_to_first_survivor_s": 6.867
+        },
+        "falsified": 0,
+        "survived": 1,
+        "unknown": 0,
+        "unknown_pct": 0.0,
+        "false_survivors": 1,
+        "correct_cause_rank": null,
+        "time_to_first_verdict_s": 6.867,
+        "time_to_first_falsification_s": null,
+        "time_to_first_useful_verdict_s": 6.867,
+        "time_to_first_true_cause_survivor_s": null,
+        "expected_outcome": "abstain",
+        "abstained": false,
+        "max_hypotheses": 40,
+        "wall_clock_s": 6.868,
+        "llm_calls": 2,
+        "prompt_tokens": 822,
+        "completion_tokens": 5102,
+        "total_tokens": 5924,
+        "cost_usd": 0.007815,
+        "cost_source": "provider_usage.cost",
+        "models": {
+          "deepseek-v4p1-flash-1214-ultrafast": 2
+        },
+        "score": {
+          "n_hypotheses": 1,
+          "true_cause_generated": false,
+          "true_cause_survived": false,
+          "true_cause_statements": [],
+          "ground_truth_hypothesis": "Unknown: all United Kingdom rows are absent from the sales table for the entire period, so the data cannot determine whether the UK feed was never loaded, the country was out of scope, or UK sales simply stopped. No cause can be verified from the available data.",
+          "best_match_score": 0.2,
+          "best_match_statement": "The zero UK revenue is caused by a country-level ingestion filter that excluded all United Kingdom rows, leaving non-UK daily revenue on 2011-06-15 comparable to the same-weekday non-UK baseline.",
+          "decoys_total": 1,
+          "decoys_rejected": 0,
+          "decoys_rejected_pct": 0.0,
+          "survived": 1,
+          "rejected": 0,
+          "unknown": 0,
+          "unknown_pct": 0.0
+        },
+        "steps": [
+          {
+            "step": 1,
+            "category": "pipeline",
+            "statement": "The zero UK revenue is caused by a country-level ingestion filter that excluded all United Kingdom rows, leaving non-UK daily revenue on 2011-06-15 comparable to the same-weekday non-UK baseline.",
+            "sql": "WITH daily AS (SELECT CAST(invoice_date AS DATE) AS dt, SUM(revenue) AS rev FROM sales WHERE country <> 'United Kingdom' GROUP BY 1), target AS (SELECT COALESCE(SUM(rev), 0) AS rev FROM daily WHERE dt = DATE '2011-06-15'), base AS (SELECT AVG(rev) AS avg_rev FROM daily WHERE dt BETWEEN DATE '2011-05-18' AND DATE '2011-07-13' AND dt <> DATE '2011-06-15' AND dayofweek(dt) = dayofweek(DATE '2011-06-15')) SELECT target.rev / NULLIF(base.avg_rev, 0) AS ratio FROM target, base",
+            "predicate": "If H is true, this query returns a non-UK revenue ratio for 2011-06-15 versus the same-weekday non-UK baseline that is >= 0.8.",
+            "expect": {
+              "op": ">=",
+              "value": 0.8
+            },
+            "verdict": "survived",
+            "evidence": {
+              "sql": "WITH daily AS (SELECT CAST(invoice_date AS DATE) AS dt, SUM(revenue) AS rev FROM sales WHERE country <> 'United Kingdom' GROUP BY 1), target AS (SELECT COALESCE(SUM(rev), 0) AS rev FROM daily WHERE dt = DATE '2011-06-15'), base AS (SELECT AVG(rev) AS avg_rev FROM daily WHERE dt BETWEEN DATE '2011-05-18' AND DATE '2011-07-13' AND dt <> DATE '2011-06-15' AND dayofweek(dt) = dayofweek(DATE '2011-06-15')) SELECT target.rev / NULLIF(base.avg_rev, 0) AS ratio FROM target, base",
+              "rows": [
+                {
+                  "ratio": 6.183479179216467
+                }
+              ],
+              "error": null,
+              "actual": 6.183479179216467,
+              "expect": {
+                "op": ">=",
+                "value": 0.8
+              },
+              "passed": true
+            },
+            "model": "deepseek-v4p1-flash-1214-ultrafast",
+            "is_true_cause": false,
+            "match_score": 0.2,
+            "time_s": 6.867
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "incidents": 2,
+      "cause_incidents": 1,
+      "true_cause_survived": 1,
+      "true_cause_survived_pct": 100.0,
+      "hypotheses_tested_total": 2,
+      "hypotheses_tested_mean": 1,
+      "falsified_total": 0,
+      "survived_total": 2,
+      "false_survivors_total": 1,
+      "false_survivors_mean": 0.5,
+      "unknown_pct_mean": 0.0,
+      "time_to_first_verdict_p50_s": 2.715,
+      "time_to_first_verdict_p95_s": 6.867,
+      "time_to_first_falsification_p50_s": null,
+      "time_to_first_falsification_p95_s": null,
+      "time_to_first_useful_verdict_p50_s": 2.715,
+      "time_to_first_useful_verdict_p95_s": 6.867,
+      "time_to_first_true_cause_survivor_p50_s": 2.715,
+      "time_to_first_true_cause_survivor_p95_s": 2.715,
+      "correct_cause_rank_mean": 1,
+      "correct_cause_rank_max": 1,
+      "abstain_incidents": 1,
+      "abstained": 0,
+      "wall_clock_s_total": 9.583,
+      "wall_clock_s_mean": 4.792,
+      "total_tokens": 8039,
+      "cost_usd_total": 0.010471
+    }
+  },
+  "tournament": {
+    "incidents": [
+      {
+        "incident_id": "duplicate_ingestion",
+        "incident_kind": "duplicate_ingestion",
+        "db": "data/injected.duckdb",
+        "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-25 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-25.",
+        "expected_outcome": "cause",
+        "n_requested": 40,
+        "wall_clock_s": 30.004,
+        "round2_triggered": false,
+        "events": 117,
+        "early_stopped": false,
+        "timed_out": true,
+        "abstained": false,
+        "abstain_reason": null,
+        "llm_calls": 67,
+        "prompt_tokens": 58692,
+        "completion_tokens": 160547,
+        "total_tokens": 219239,
+        "cost_usd": 0.248758,
+        "cost_source": "provider_usage.cost",
+        "models": {
+          "deepseek-v4p1-flash-1214-ultrafast": 67
+        },
+        "result_usage": {
+          "tokens": {
+            "prompt": 56861,
+            "completion": 154547,
+            "total": 211408
+          },
+          "cost_usd": 0.239459,
+          "wall_clock_ms": 30003,
+          "rounds": 1,
+          "deduped": 0
+        },
+        "timing": {
+          "hypotheses_tested": 38,
+          "falsified": 12,
+          "survived": 26,
+          "unknown": 0,
+          "unknown_pct": 0.0,
+          "false_survivors": 15,
+          "true_cause_survived": true,
+          "correct_cause_rank": 3,
+          "time_to_first_verdict_s": 5.087,
+          "time_to_first_falsification_s": 5.087,
+          "time_to_first_useful_verdict_s": 5.091,
+          "time_to_first_true_cause_survivor_s": 7.832,
+          "expected_outcome": "cause",
+          "abstained": null
+        },
+        "score": {
+          "n_hypotheses": 40,
+          "true_cause_generated": true,
+          "true_cause_survived": true,
+          "true_cause_statements": [
+            "An ETL retry on 2011-03-25 re-inserted United Kingdom invoice rows, duplicating them without deduplication.",
+            "Duplicate ingestion replayed a subset of United Kingdom invoice rows dated 2011-03-25, double-counting revenue.",
+            "One or more United Kingdom invoices on 2011-03-25 were loaded twice with identical invoice numbers and timestamps.",
+            "The whole 2011-03-25 UK invoice batch was ingested twice, duplicating rows sharing invoice number and timestamp.",
+            "A single large UK invoice on 2011-03-25 was replayed, doubling its line items and inflating that day's revenue.",
+            "Duplicate invoice numbers with identical invoice_date, customer_id, and stock_code on 2011-03-25 UK were loaded as separate rows.",
+            "A partial reload appended the same UK invoices for 2011-03-25 without deduplication, adding duplicate line-item revenue.",
+            "ETL retry for UK on 2011-03-25 re-inserted the day's invoice rows without dedup, doubling United Kingdom revenue.",
+            "Dedup step keyed only on invoice failed for UK, so duplicate invoice line rows survived ingestion on 2011-03-25.",
+            "The same UK invoice rows were ingested twice on 2011-03-25, duplicating invoice numbers and revenue.",
+            "Duplicate ingestion of UK invoice rows on 2011-03-25 double-counted revenue, not real demand."
+          ],
+          "ground_truth_hypothesis": "A duplicate ingestion of the 2011-03-25 batch loaded every invoice line for that day twice, doubling revenue across all countries and products on 2011-03-25.",
+          "best_match_score": 0.462,
+          "best_match_statement": "The whole 2011-03-25 UK invoice batch was ingested twice, duplicating rows sharing invoice number and timestamp.",
+          "decoys_total": 29,
+          "decoys_rejected": 12,
+          "decoys_rejected_pct": 41.4,
+          "survived": 26,
+          "rejected": 12,
+          "unknown": 2,
+          "unknown_pct": 5.0
+        },
+        "hypotheses": [
+          {
+            "id": "h01",
+            "category": "pipeline",
+            "statement": "An ETL retry on 2011-03-25 re-inserted United Kingdom invoice rows, duplicating them without deduplication.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH grouped AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, stock_code, description, quantity, price, customer_id, COUNT(*) AS cnt FROM sales WHERE country = 'United Kingdom' GROUP BY 1, 2, 3, 4, 5, 6, 7), daily AS (SELECT d, SUM(GREATEST(cnt - 1, 0)) AS dup_excess FROM grouped GROUP BY d), anom AS (SELECT dup_excess FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(dup_excess) AS avg_ctrl FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT (SELECT dup_excess FROM anom) / (COALESCE((SELECT avg_ctrl FROM ctrl), 0) + 1) AS ratio",
+                "predicate": "If H is true, the duplicate-row excess on 2011-03-25 for United Kingdom is at least 2x the average duplicate-row excess on other Fridays for United Kingdom (ratio >= 2).",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH grouped AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, stock_code, description, quantity, price, customer_id, COUNT(*) AS cnt FROM sales WHERE country = 'United Kingdom' GROUP BY 1, 2, 3, 4, 5, 6, 7), daily AS (SELECT d, SUM(GREATEST(cnt - 1, 0)) AS dup_excess FROM grouped GROUP BY d), anom AS (SELECT dup_excess FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(dup_excess) AS avg_ctrl FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT (SELECT dup_excess FROM anom) / (COALESCE((SELECT avg_ctrl FROM ctrl), 0) + 1) AS ratio",
+                "predicate": "If H is true, the duplicate-row excess on 2011-03-25 for United Kingdom is at least 2x the average duplicate-row excess on other Fridays for United Kingdom (ratio >= 2).",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "rows": [
+                  {
+                    "ratio": 86.96495152870992
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 100
+              }
+            ]
+          },
+          {
+            "id": "h02",
+            "category": "pipeline",
+            "statement": "A partial load truncated the 2011-03-25 United Kingdom partition, then a backfill appended full rows on top of the surviving fragment.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH base AS (SELECT invoice, stock_code, quantity, price, invoice_date, CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE)), grp AS (SELECT d, invoice, stock_code, quantity, price, invoice_date, COUNT(*) AS cnt FROM base GROUP BY d, invoice, stock_code, quantity, price, invoice_date), daily AS (SELECT d, SUM(GREATEST(cnt - 1, 0)) AS dup_excess FROM grp GROUP BY d) SELECT (COALESCE((SELECT dup_excess FROM daily WHERE d = CAST('2011-03-25' AS DATE)), 0) + 1.0) / (COALESCE((SELECT AVG(dup_excess) FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND ISODOW(d) = 5), 0) + 1.0) AS ratio",
+                "predicate": "If H is true, the duplicate-excess row ratio on 2011-03-25 UK versus the average duplicate-excess rows on control Fridays in the same UK window is >= 5.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH base AS (SELECT invoice, stock_code, quantity, price, invoice_date, CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE)), grp AS (SELECT d, invoice, stock_code, quantity, price, invoice_date, COUNT(*) AS cnt FROM base GROUP BY d, invoice, stock_code, quantity, price, invoice_date), daily AS (SELECT d, SUM(GREATEST(cnt - 1, 0)) AS dup_excess FROM grp GROUP BY d) SELECT (COALESCE((SELECT dup_excess FROM daily WHERE d = CAST('2011-03-25' AS DATE)), 0) + 1.0) / (COALESCE((SELECT AVG(dup_excess) FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND ISODOW(d) = 5), 0) + 1.0) AS ratio",
+                "predicate": "If H is true, the duplicate-excess row ratio on 2011-03-25 UK versus the average duplicate-excess rows on control Fridays in the same UK window is >= 5.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5.0
+                },
+                "rows": [
+                  {
+                    "ratio": 147.55752212389382
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 23
+              }
+            ]
+          },
+          {
+            "id": "h03",
+            "category": "pipeline",
+            "statement": "A join fan-out against a duplicated customer or product lookup multiplied United Kingdom line-item revenue for 2011-03-25.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, stock_code, quantity, price FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-03-04' AS DATE) AND CAST('2011-04-08' AS DATE)), agg AS (SELECT d, COUNT(*) AS n_rows, COUNT(DISTINCT invoice || '|' || stock_code || '|' || CAST(quantity AS TEXT) || '|' || CAST(price AS TEXT)) AS n_distinct FROM uk GROUP BY d), dup AS (SELECT d, CAST((n_rows - n_distinct) AS DOUBLE) / NULLIF(n_distinct, 0) AS dup_excess_ratio FROM agg), anom AS (SELECT dup_excess_ratio FROM dup WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(dup_excess_ratio) AS ctrl_ratio FROM dup WHERE d <> CAST('2011-03-25' AS DATE) AND EXTRACT(ISODOW FROM d) = EXTRACT(ISODOW FROM CAST('2011-03-25' AS DATE))) SELECT anom.dup_excess_ratio / GREATEST(ctrl.ctrl_ratio, 1e-9) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, the anomaly-day exact-duplicate excess ratio (rows minus distinct invoice/stock/qty/price lines over distinct lines) is at least 2x the average for same-weekday UK control days.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, stock_code, quantity, price FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-03-04' AS DATE) AND CAST('2011-04-08' AS DATE)), agg AS (SELECT d, COUNT(*) AS n_rows, COUNT(DISTINCT invoice || '|' || stock_code || '|' || CAST(quantity AS TEXT) || '|' || CAST(price AS TEXT)) AS n_distinct FROM uk GROUP BY d), dup AS (SELECT d, CAST((n_rows - n_distinct) AS DOUBLE) / NULLIF(n_distinct, 0) AS dup_excess_ratio FROM agg), anom AS (SELECT dup_excess_ratio FROM dup WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(dup_excess_ratio) AS ctrl_ratio FROM dup WHERE d <> CAST('2011-03-25' AS DATE) AND EXTRACT(ISODOW FROM d) = EXTRACT(ISODOW FROM CAST('2011-03-25' AS DATE))) SELECT anom.dup_excess_ratio / GREATEST(ctrl.ctrl_ratio, 1e-9) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, the anomaly-day exact-duplicate excess ratio (rows minus distinct invoice/stock/qty/price lines over distinct lines) is at least 2x the average for same-weekday UK control days.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "rows": [
+                  {
+                    "ratio": 109.67991572951232
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 22
+              }
+            ]
+          },
+          {
+            "id": "h04",
+            "category": "pipeline",
+            "statement": "A timezone shift moved 2011-03-24 late-evening United Kingdom invoices into 2011-03-25, inflating that day's total.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH f AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN EXTRACT(HOUR FROM invoice_date) < 8 THEN revenue ELSE 0 END) AS early_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) IN (CAST('2011-03-11' AS DATE), CAST('2011-03-18' AS DATE), CAST('2011-03-25' AS DATE), CAST('2011-04-01' AS DATE), CAST('2011-04-08' AS DATE)) GROUP BY 1) SELECT (SELECT early_rev FROM f WHERE d = CAST('2011-03-25' AS DATE)) - (SELECT MAX(early_rev) FROM f WHERE d <> CAST('2011-03-25' AS DATE)) AS excess_over_max_control",
+                "predicate": "If H is true, United Kingdom revenue in the 00:00\u201307:59 window on 2011-03-25 exceeds the maximum same-window revenue among control Fridays (2011-03-11, 2011-03-18, 2011-04-01, 2011-04-08) by at least 5000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5000.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH f AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN EXTRACT(HOUR FROM invoice_date) < 8 THEN revenue ELSE 0 END) AS early_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) IN (CAST('2011-03-11' AS DATE), CAST('2011-03-18' AS DATE), CAST('2011-03-25' AS DATE), CAST('2011-04-01' AS DATE), CAST('2011-04-08' AS DATE)) GROUP BY 1) SELECT (SELECT early_rev FROM f WHERE d = CAST('2011-03-25' AS DATE)) - (SELECT MAX(early_rev) FROM f WHERE d <> CAST('2011-03-25' AS DATE)) AS excess_over_max_control",
+                "predicate": "If H is true, United Kingdom revenue in the 00:00\u201307:59 window on 2011-03-25 exceeds the maximum same-window revenue among control Fridays (2011-03-11, 2011-03-18, 2011-04-01, 2011-04-08) by at least 5000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5000.0
+                },
+                "rows": [
+                  {
+                    "excess_over_max_control": -608.2399999999998
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 9
+              }
+            ]
+          },
+          {
+            "id": "h05",
+            "category": "data quality",
+            "statement": "Duplicate ingestion replayed a subset of United Kingdom invoice rows dated 2011-03-25, double-counting revenue.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH dup AS (SELECT CAST(invoice_date AS DATE) AS d, country, revenue, ROW_NUMBER() OVER (PARTITION BY invoice, stock_code, quantity, price, invoice_date, customer_id, country, description ORDER BY invoice) AS rn FROM sales WHERE country = 'United Kingdom'), daily AS (SELECT d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_rev FROM dup GROUP BY d), anom AS (SELECT dup_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT MAX(dup_rev) AS max_ctrl FROM daily WHERE d <> CAST('2011-03-25' AS DATE)) SELECT COALESCE((SELECT dup_rev FROM anom), 0) - COALESCE((SELECT max_ctrl FROM ctrl), 0) AS excess_over_control",
+                "predicate": "If H is true, duplicate-excess revenue on 2011-03-25 for United Kingdom exceeds the maximum duplicate-excess revenue on any other United Kingdom day by at least 10000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10000.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH dup AS (SELECT CAST(invoice_date AS DATE) AS d, country, revenue, ROW_NUMBER() OVER (PARTITION BY invoice, stock_code, quantity, price, invoice_date, customer_id, country, description ORDER BY invoice) AS rn FROM sales WHERE country = 'United Kingdom'), daily AS (SELECT d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_rev FROM dup GROUP BY d), anom AS (SELECT dup_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT MAX(dup_rev) AS max_ctrl FROM daily WHERE d <> CAST('2011-03-25' AS DATE)) SELECT COALESCE((SELECT dup_rev FROM anom), 0) - COALESCE((SELECT max_ctrl FROM ctrl), 0) AS excess_over_control",
+                "predicate": "If H is true, duplicate-excess revenue on 2011-03-25 for United Kingdom exceeds the maximum duplicate-excess revenue on any other United Kingdom day by at least 10000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10000.0
+                },
+                "rows": [
+                  {
+                    "excess_over_control": 23510.199999999993
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 139
+              }
+            ]
+          },
+          {
+            "id": "h06",
+            "category": "data quality",
+            "statement": "One or more United Kingdom invoices on 2011-03-25 were loaded twice with identical invoice numbers and timestamps.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH grp AS (SELECT invoice, stock_code, description, quantity, price, invoice_date, customer_id, country, COUNT(*) AS n FROM sales WHERE country = 'United Kingdom' GROUP BY invoice, stock_code, description, quantity, price, invoice_date, customer_id, country), dup_day AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(n - 1) AS dup_rows FROM grp WHERE n > 1 GROUP BY CAST(invoice_date AS DATE)), days AS (SELECT DISTINCT CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom' AND DAYOFWEEK(CAST(invoice_date AS DATE)) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(COALESCE(dup_day.dup_rows, 0)) AS avg_dup FROM days LEFT JOIN dup_day ON days.d = dup_day.d) SELECT COALESCE((SELECT dup_rows FROM dup_day WHERE d = CAST('2011-03-25' AS DATE)), 0) - (SELECT avg_dup FROM ctrl) AS excess_dup_rows",
+                "predicate": "If H is true, exact duplicate line rows on UK invoices dated 2011-03-25 exceed the average for other UK Fridays by at least 10.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH grp AS (SELECT invoice, stock_code, description, quantity, price, invoice_date, customer_id, country, COUNT(*) AS n FROM sales WHERE country = 'United Kingdom' GROUP BY invoice, stock_code, description, quantity, price, invoice_date, customer_id, country), dup_day AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(n - 1) AS dup_rows FROM grp WHERE n > 1 GROUP BY CAST(invoice_date AS DATE)), days AS (SELECT DISTINCT CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom' AND DAYOFWEEK(CAST(invoice_date AS DATE)) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(COALESCE(dup_day.dup_rows, 0)) AS avg_dup FROM days LEFT JOIN dup_day ON days.d = dup_day.d) SELECT COALESCE((SELECT dup_rows FROM dup_day WHERE d = CAST('2011-03-25' AS DATE)), 0) - (SELECT avg_dup FROM ctrl) AS excess_dup_rows",
+                "predicate": "If H is true, exact duplicate line rows on UK invoices dated 2011-03-25 exceed the average for other UK Fridays by at least 10.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10.0
+                },
+                "rows": [
+                  {
+                    "excess_dup_rows": 1177.3163265306123
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 59
+              }
+            ]
+          },
+          {
+            "id": "h07",
+            "category": "data quality",
+            "statement": "Non-product stock codes (POST, M, D) on 2011-03-25 United Kingdom rows inflated revenue beyond normal merchandise.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk_daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN UPPER(TRIM(stock_code)) IN ('POST', 'M', 'D') THEN revenue ELSE 0 END) AS nonprod_rev FROM sales WHERE country = 'United Kingdom' GROUP BY 1), anom AS (SELECT nonprod_rev FROM uk_daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(nonprod_rev) AS avg_nonprod FROM uk_daily WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND d BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-25' AS DATE)) SELECT (SELECT nonprod_rev FROM anom) / COALESCE(NULLIF((SELECT avg_nonprod FROM ctrl), 0), 1) AS ratio FROM ctrl",
+                "predicate": "If H is true, the anomaly-day UK non-product revenue is at least 2x the average non-product revenue on control Fridays in the surrounding 8 weeks.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk_daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN UPPER(TRIM(stock_code)) IN ('POST', 'M', 'D') THEN revenue ELSE 0 END) AS nonprod_rev FROM sales WHERE country = 'United Kingdom' GROUP BY 1), anom AS (SELECT nonprod_rev FROM uk_daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(nonprod_rev) AS avg_nonprod FROM uk_daily WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND d BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-25' AS DATE)) SELECT (SELECT nonprod_rev FROM anom) / COALESCE(NULLIF((SELECT avg_nonprod FROM ctrl), 0), 1) AS ratio FROM ctrl",
+                "predicate": "If H is true, the anomaly-day UK non-product revenue is at least 2x the average non-product revenue on control Fridays in the surrounding 8 weeks.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "rows": [
+                  {
+                    "ratio": 0.023058887360241823
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 13
+              }
+            ]
+          },
+          {
+            "id": "h08",
+            "category": "data quality",
+            "statement": "Outlier prices on 2011-03-25 United Kingdom line items, possibly currency or unit errors, spiked revenue versus expectation.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, price, revenue FROM sales WHERE country = 'United Kingdom' AND price > 0 AND quantity > 0), ctrl_med AS (SELECT MEDIAN(price) AS med_price FROM uk WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))), anom_share AS (SELECT SUM(CASE WHEN price > 5 * (SELECT med_price FROM ctrl_med) THEN revenue ELSE 0 END) / NULLIF(SUM(revenue), 0) AS s FROM uk WHERE d = CAST('2011-03-25' AS DATE)), ctrl_share AS (SELECT SUM(CASE WHEN price > 5 * (SELECT med_price FROM ctrl_med) THEN revenue ELSE 0 END) / NULLIF(SUM(revenue), 0) AS s FROM uk WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT COALESCE((SELECT s FROM anom_share), 0) - COALESCE((SELECT s FROM ctrl_share), 0) AS share_diff",
+                "predicate": "If H is true, the anomaly-day UK revenue share from prices >5x the same-weekday control median exceeds the same-weekday control share by at least 0.30.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 0.3
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, price, revenue FROM sales WHERE country = 'United Kingdom' AND price > 0 AND quantity > 0), ctrl_med AS (SELECT MEDIAN(price) AS med_price FROM uk WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))), anom_share AS (SELECT SUM(CASE WHEN price > 5 * (SELECT med_price FROM ctrl_med) THEN revenue ELSE 0 END) / NULLIF(SUM(revenue), 0) AS s FROM uk WHERE d = CAST('2011-03-25' AS DATE)), ctrl_share AS (SELECT SUM(CASE WHEN price > 5 * (SELECT med_price FROM ctrl_med) THEN revenue ELSE 0 END) / NULLIF(SUM(revenue), 0) AS s FROM uk WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT COALESCE((SELECT s FROM anom_share), 0) - COALESCE((SELECT s FROM ctrl_share), 0) AS share_diff",
+                "predicate": "If H is true, the anomaly-day UK revenue share from prices >5x the same-weekday control median exceeds the same-weekday control share by at least 0.30.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 0.3
+                },
+                "rows": [
+                  {
+                    "share_diff": -0.006509030927361367
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 23
+              }
+            ]
+          },
+          {
+            "id": "h09",
+            "category": "data quality",
+            "statement": "The whole 2011-03-25 UK invoice batch was ingested twice, duplicating rows sharing invoice number and timestamp.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH base AS (SELECT invoice, stock_code, quantity, price, invoice_date, country, CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE)), grp AS (SELECT *, COUNT(*) OVER (PARTITION BY invoice, stock_code, quantity, price, invoice_date, country) AS c FROM base), day AS (SELECT SUM(CASE WHEN d = CAST('2011-03-25' AS DATE) THEN 1 ELSE 0 END) AS anomaly_rows, SUM(CASE WHEN d = CAST('2011-03-25' AS DATE) AND c > 1 THEN 1 ELSE 0 END) AS anomaly_dup_rows, SUM(CASE WHEN d <> CAST('2011-03-25' AS DATE) AND EXTRACT('isodow' FROM d) = EXTRACT('isodow' FROM CAST('2011-03-25' AS DATE)) THEN 1 ELSE 0 END) AS control_rows, SUM(CASE WHEN d <> CAST('2011-03-25' AS DATE) AND EXTRACT('isodow' FROM d) = EXTRACT('isodow' FROM CAST('2011-03-25' AS DATE)) AND c > 1 THEN 1 ELSE 0 END) AS control_dup_rows FROM grp) SELECT (CAST(anomaly_dup_rows AS DOUBLE) / NULLIF(anomaly_rows, 0)) - (CAST(control_dup_rows AS DOUBLE) / NULLIF(control_rows, 0)) AS dup_fraction_diff FROM day",
+                "predicate": "If H is true, the duplicate-row fraction among UK rows on 2011-03-25 exceeds the same-weekday UK control Fridays by at least 0.5",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 0.5
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH base AS (SELECT invoice, stock_code, quantity, price, invoice_date, country, CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE)), grp AS (SELECT *, COUNT(*) OVER (PARTITION BY invoice, stock_code, quantity, price, invoice_date, country) AS c FROM base), day AS (SELECT SUM(CASE WHEN d = CAST('2011-03-25' AS DATE) THEN 1 ELSE 0 END) AS anomaly_rows, SUM(CASE WHEN d = CAST('2011-03-25' AS DATE) AND c > 1 THEN 1 ELSE 0 END) AS anomaly_dup_rows, SUM(CASE WHEN d <> CAST('2011-03-25' AS DATE) AND EXTRACT('isodow' FROM d) = EXTRACT('isodow' FROM CAST('2011-03-25' AS DATE)) THEN 1 ELSE 0 END) AS control_rows, SUM(CASE WHEN d <> CAST('2011-03-25' AS DATE) AND EXTRACT('isodow' FROM d) = EXTRACT('isodow' FROM CAST('2011-03-25' AS DATE)) AND c > 1 THEN 1 ELSE 0 END) AS control_dup_rows FROM grp) SELECT (CAST(anomaly_dup_rows AS DOUBLE) / NULLIF(anomaly_rows, 0)) - (CAST(control_dup_rows AS DOUBLE) / NULLIF(control_rows, 0)) AS dup_fraction_diff FROM day",
+                "predicate": "If H is true, the duplicate-row fraction among UK rows on 2011-03-25 exceeds the same-weekday UK control Fridays by at least 0.5",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 0.5
+                },
+                "rows": [
+                  {
+                    "dup_fraction_diff": 0.9861340796336344
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 76
+              }
+            ]
+          },
+          {
+            "id": "h10",
+            "category": "data quality",
+            "statement": "A single large UK invoice on 2011-03-25 was replayed, doubling its line items and inflating that day's revenue.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH inv AS (SELECT invoice, CAST(invoice_date AS DATE) AS d, COUNT(*) AS n_rows, COUNT(DISTINCT COALESCE(stock_code, '') || '|' || CAST(quantity AS TEXT) || '|' || CAST(price AS TEXT)) AS n_distinct_lines FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) IN (CAST('2011-03-25' AS DATE), CAST('2011-03-18' AS DATE), CAST('2011-04-01' AS DATE), CAST('2011-03-11' AS DATE), CAST('2011-04-08' AS DATE)) GROUP BY invoice, CAST(invoice_date AS DATE)), flags AS (SELECT d, CASE WHEN n_rows >= 2 * n_distinct_lines AND n_rows >= 10 THEN 1 ELSE 0 END AS dup_flag FROM inv) SELECT COALESCE(SUM(CASE WHEN d = CAST('2011-03-25' AS DATE) THEN dup_flag ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN d <> CAST('2011-03-25' AS DATE) THEN dup_flag ELSE 0 END), 0) AS diff FROM flags",
+                "predicate": "If H is true, the anomaly day has at least one more large UK invoice with fully duplicated line items (row_count >= 2*distinct line items and >=10 rows) than the control Fridays, so diff >= 1.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH inv AS (SELECT invoice, CAST(invoice_date AS DATE) AS d, COUNT(*) AS n_rows, COUNT(DISTINCT COALESCE(stock_code, '') || '|' || CAST(quantity AS TEXT) || '|' || CAST(price AS TEXT)) AS n_distinct_lines FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) IN (CAST('2011-03-25' AS DATE), CAST('2011-03-18' AS DATE), CAST('2011-04-01' AS DATE), CAST('2011-03-11' AS DATE), CAST('2011-04-08' AS DATE)) GROUP BY invoice, CAST(invoice_date AS DATE)), flags AS (SELECT d, CASE WHEN n_rows >= 2 * n_distinct_lines AND n_rows >= 10 THEN 1 ELSE 0 END AS dup_flag FROM inv) SELECT COALESCE(SUM(CASE WHEN d = CAST('2011-03-25' AS DATE) THEN dup_flag ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN d <> CAST('2011-03-25' AS DATE) THEN dup_flag ELSE 0 END), 0) AS diff FROM flags",
+                "predicate": "If H is true, the anomaly day has at least one more large UK invoice with fully duplicated line items (row_count >= 2*distinct line items and >=10 rows) than the control Fridays, so diff >= 1.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.0
+                },
+                "rows": [
+                  {
+                    "diff": 38
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 13
+              }
+            ]
+          },
+          {
+            "id": "h11",
+            "category": "data quality",
+            "statement": "Duplicate invoice numbers with identical invoice_date, customer_id, and stock_code on 2011-03-25 UK were loaded as separate rows.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH dup AS (SELECT CAST(invoice_date AS DATE) AS d, country, COUNT(*) - 1 AS excess FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY invoice, invoice_date, customer_id, stock_code, country HAVING COUNT(*) > 1), daily AS (SELECT d, SUM(excess) AS dup_excess FROM dup GROUP BY d), anom AS (SELECT COALESCE((SELECT dup_excess FROM daily WHERE d = CAST('2011-03-25' AS DATE)), 0) AS a), ctrl AS (SELECT COALESCE(MAX(dup_excess), 0) AS c FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND EXTRACT(ISODOW FROM d) = EXTRACT(ISODOW FROM CAST('2011-03-25' AS DATE))) SELECT a - c AS excess_over_control FROM anom, ctrl",
+                "predicate": "If H is true, this query returns the anomaly-day duplicate-row excess (rows beyond the first per invoice/invoice_date/customer_id/stock_code in UK) minus the maximum same-weekday control-day excess in the surrounding 8 weeks, and it is >= 1.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH dup AS (SELECT CAST(invoice_date AS DATE) AS d, country, COUNT(*) - 1 AS excess FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY invoice, invoice_date, customer_id, stock_code, country HAVING COUNT(*) > 1), daily AS (SELECT d, SUM(excess) AS dup_excess FROM dup GROUP BY d), anom AS (SELECT COALESCE((SELECT dup_excess FROM daily WHERE d = CAST('2011-03-25' AS DATE)), 0) AS a), ctrl AS (SELECT COALESCE(MAX(dup_excess), 0) AS c FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND EXTRACT(ISODOW FROM d) = EXTRACT(ISODOW FROM CAST('2011-03-25' AS DATE))) SELECT a - c AS excess_over_control FROM anom, ctrl",
+                "predicate": "If H is true, this query returns the anomaly-day duplicate-row excess (rows beyond the first per invoice/invoice_date/customer_id/stock_code in UK) minus the maximum same-weekday control-day excess in the surrounding 8 weeks, and it is >= 1.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.0
+                },
+                "rows": [
+                  {
+                    "excess_over_control": 1164
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 19
+              }
+            ]
+          },
+          {
+            "id": "h12",
+            "category": "data quality",
+            "statement": "A partial reload appended the same UK invoices for 2011-03-25 without deduplication, adding duplicate line-item revenue.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT invoice, stock_code, description, quantity, invoice_date, price, customer_id, revenue, CAST(invoice_date AS DATE) AS d, ROW_NUMBER() OVER (PARTITION BY invoice, stock_code, description, quantity, invoice_date, price, customer_id ORDER BY invoice) AS rn FROM sales WHERE country = 'United Kingdom'), daily AS (SELECT d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_rev FROM uk GROUP BY d), anom AS (SELECT dup_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT MEDIAN(dup_rev) AS med FROM daily WHERE d BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND d <> CAST('2011-03-25' AS DATE)) SELECT (SELECT dup_rev FROM anom) / GREATEST(COALESCE((SELECT med FROM ctrl), 0), 1000.0) AS ratio",
+                "predicate": "If H is true, duplicate-line revenue for UK on 2011-03-25 is at least 10x the median duplicate-line revenue on control UK days (with a 1000 floor), so this query returns ratio >= 10.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT invoice, stock_code, description, quantity, invoice_date, price, customer_id, revenue, CAST(invoice_date AS DATE) AS d, ROW_NUMBER() OVER (PARTITION BY invoice, stock_code, description, quantity, invoice_date, price, customer_id ORDER BY invoice) AS rn FROM sales WHERE country = 'United Kingdom'), daily AS (SELECT d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_rev FROM uk GROUP BY d), anom AS (SELECT dup_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT MEDIAN(dup_rev) AS med FROM daily WHERE d BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND d <> CAST('2011-03-25' AS DATE)) SELECT (SELECT dup_rev FROM anom) / GREATEST(COALESCE((SELECT med FROM ctrl), 0), 1000.0) AS ratio",
+                "predicate": "If H is true, duplicate-line revenue for UK on 2011-03-25 is at least 10x the median duplicate-line revenue on control UK days (with a 1000 floor), so this query returns ratio >= 10.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10.0
+                },
+                "rows": [
+                  {
+                    "ratio": 24.111420000000006
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 96
+              }
+            ]
+          },
+          {
+            "id": "h13",
+            "category": "pipeline",
+            "statement": "ETL retry for UK on 2011-03-25 re-inserted the day's invoice rows without dedup, doubling United Kingdom revenue.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH line_groups AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, stock_code, description, quantity, price, customer_id, COUNT(*) AS c FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY CAST(invoice_date AS DATE), invoice, stock_code, description, quantity, price, customer_id), dup_by_day AS (SELECT d, COUNT(*) AS dup_groups FROM line_groups WHERE c > 1 GROUP BY d), anom AS (SELECT COALESCE(MAX(dup_groups), 0) AS n FROM dup_by_day WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT COALESCE(MAX(dup_groups), 0) AS m FROM dup_by_day WHERE d <> CAST('2011-03-25' AS DATE) AND EXTRACT(ISODOW FROM d) = EXTRACT(ISODOW FROM CAST('2011-03-25' AS DATE))) SELECT (SELECT n FROM anom) - (SELECT m FROM ctrl) AS excess_dup_groups",
+                "predicate": "If H is true, the number of exact duplicate line-item groups for UK on 2011-03-25 exceeds the maximum on same-weekday control days in the surrounding 8 weeks by at least 5.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH line_groups AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, stock_code, description, quantity, price, customer_id, COUNT(*) AS c FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY CAST(invoice_date AS DATE), invoice, stock_code, description, quantity, price, customer_id), dup_by_day AS (SELECT d, COUNT(*) AS dup_groups FROM line_groups WHERE c > 1 GROUP BY d), anom AS (SELECT COALESCE(MAX(dup_groups), 0) AS n FROM dup_by_day WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT COALESCE(MAX(dup_groups), 0) AS m FROM dup_by_day WHERE d <> CAST('2011-03-25' AS DATE) AND EXTRACT(ISODOW FROM d) = EXTRACT(ISODOW FROM CAST('2011-03-25' AS DATE))) SELECT (SELECT n FROM anom) - (SELECT m FROM ctrl) AS excess_dup_groups",
+                "predicate": "If H is true, the number of exact duplicate line-item groups for UK on 2011-03-25 exceeds the maximum on same-weekday control days in the surrounding 8 weeks by at least 5.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5.0
+                },
+                "rows": [
+                  {
+                    "excess_dup_groups": 1148
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 14
+              }
+            ]
+          },
+          {
+            "id": "h14",
+            "category": "pipeline",
+            "statement": "A partial load failure forced a full-day UK reload, leaving original and retried rows both present in sales for 2011-03-25.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH dup AS (SELECT invoice, stock_code, quantity, price, invoice_date, customer_id, country, COUNT(*) AS c FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY invoice, stock_code, quantity, price, invoice_date, customer_id, country HAVING COUNT(*) > 1), daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(c - 1) AS extra_dup_rows FROM dup GROUP BY 1), anom AS (SELECT COALESCE(SUM(extra_dup_rows), 0) AS x FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT COALESCE(MAX(extra_dup_rows), 0) AS m FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT anom.x / (ctrl.m + 1.0) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, this query returns the ratio of extra exact-duplicate UK rows on 2011-03-25 to the maximum extra exact-duplicate UK rows on the same weekday in other weeks, and that ratio is >= 3.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 3.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH dup AS (SELECT invoice, stock_code, quantity, price, invoice_date, customer_id, country, COUNT(*) AS c FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY invoice, stock_code, quantity, price, invoice_date, customer_id, country HAVING COUNT(*) > 1), daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(c - 1) AS extra_dup_rows FROM dup GROUP BY 1), anom AS (SELECT COALESCE(SUM(extra_dup_rows), 0) AS x FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT COALESCE(MAX(extra_dup_rows), 0) AS m FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT anom.x / (ctrl.m + 1.0) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, this query returns the ratio of extra exact-duplicate UK rows on 2011-03-25 to the maximum extra exact-duplicate UK rows on the same weekday in other weeks, and that ratio is >= 3.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 3.0
+                },
+                "rows": [
+                  {
+                    "ratio": 56.666666666666664
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 13
+              }
+            ]
+          },
+          {
+            "id": "h15",
+            "category": "pipeline",
+            "statement": "Dedup step keyed only on invoice failed for UK, so duplicate invoice line rows survived ingestion on 2011-03-25.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH flagged AS (SELECT CAST(invoice_date AS DATE) AS d, revenue, ROW_NUMBER() OVER (PARTITION BY invoice, stock_code, quantity, price, invoice_date, country ORDER BY invoice) AS rn FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE)), agg AS (SELECT d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_rev FROM flagged GROUP BY d), anom AS (SELECT dup_rev FROM agg WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(dup_rev) AS avg_dup_rev FROM agg WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND ABS(DATE_DIFF('DAY', d, CAST('2011-03-25' AS DATE))) BETWEEN 7 AND 28) SELECT (SELECT dup_rev FROM anom) - (SELECT avg_dup_rev FROM ctrl) AS excess_dup_revenue",
+                "predicate": "If H is true, the excess duplicate-line revenue on 2011-03-25 for United Kingdom over same-weekday control Fridays is at least 10000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10000.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH flagged AS (SELECT CAST(invoice_date AS DATE) AS d, revenue, ROW_NUMBER() OVER (PARTITION BY invoice, stock_code, quantity, price, invoice_date, country ORDER BY invoice) AS rn FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE)), agg AS (SELECT d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_rev FROM flagged GROUP BY d), anom AS (SELECT dup_rev FROM agg WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(dup_rev) AS avg_dup_rev FROM agg WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND ABS(DATE_DIFF('DAY', d, CAST('2011-03-25' AS DATE))) BETWEEN 7 AND 28) SELECT (SELECT dup_rev FROM anom) - (SELECT avg_dup_rev FROM ctrl) AS excess_dup_revenue",
+                "predicate": "If H is true, the excess duplicate-line revenue on 2011-03-25 for United Kingdom over same-weekday control Fridays is at least 10000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10000.0
+                },
+                "rows": [
+                  {
+                    "excess_dup_revenue": 24073.551428571427
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 16
+              }
+            ]
+          },
+          {
+            "id": "h16",
+            "category": "pipeline",
+            "statement": "A timezone/date-boundary shift pulled the prior day's UK feed into 2011-03-25, inflating that day's revenue.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk_daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(revenue) AS rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-24' AS DATE) AND CAST('2011-04-21' AS DATE) GROUP BY 1), control AS (SELECT AVG(rev) AS avg_rev FROM uk_daily WHERE EXTRACT('isodow' FROM d) = 4 AND d <> CAST('2011-03-24' AS DATE)), target AS (SELECT rev FROM uk_daily WHERE d = CAST('2011-03-24' AS DATE)) SELECT COALESCE((SELECT avg_rev FROM control), 0) - COALESCE((SELECT rev FROM target), 0) AS deficit",
+                "predicate": "If the timezone/date-boundary shift moved the prior day's UK feed into 2011-03-25, then UK revenue on 2011-03-24 is depleted relative to other Thursdays in the surrounding window, so the deficit is >= 15000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 15000.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk_daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(revenue) AS rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-24' AS DATE) AND CAST('2011-04-21' AS DATE) GROUP BY 1), control AS (SELECT AVG(rev) AS avg_rev FROM uk_daily WHERE EXTRACT('isodow' FROM d) = 4 AND d <> CAST('2011-03-24' AS DATE)), target AS (SELECT rev FROM uk_daily WHERE d = CAST('2011-03-24' AS DATE)) SELECT COALESCE((SELECT avg_rev FROM control), 0) - COALESCE((SELECT rev FROM target), 0) AS deficit",
+                "predicate": "If the timezone/date-boundary shift moved the prior day's UK feed into 2011-03-25, then UK revenue on 2011-03-24 is depleted relative to other Thursdays in the surrounding window, so the deficit is >= 15000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 15000.0
+                },
+                "rows": [
+                  {
+                    "deficit": -10464.987500000007
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 6
+              }
+            ]
+          },
+          {
+            "id": "h17",
+            "category": "business",
+            "statement": "A UK promotion or campaign on 2011-03-25 inflated UK sales via many discounted line items.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH base AS (SELECT stock_code, MEDIAN(price) AS med_price FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND quantity > 0 AND price > 0 GROUP BY stock_code), anom AS (SELECT COUNT(*) FILTER(WHERE s.price <= 0.8 * b.med_price) AS disc_count FROM sales AS s JOIN base AS b ON s.stock_code = b.stock_code WHERE s.country = 'United Kingdom' AND CAST(s.invoice_date AS DATE) = CAST('2011-03-25' AS DATE) AND s.quantity > 0 AND s.price > 0), ctrl AS (SELECT CAST(s.invoice_date AS DATE) AS dt, COUNT(*) FILTER(WHERE s.price <= 0.8 * b.med_price) AS disc_count FROM sales AS s JOIN base AS b ON s.stock_code = b.stock_code WHERE s.country = 'United Kingdom' AND CAST(s.invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND CAST(s.invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(s.invoice_date) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND s.quantity > 0 AND s.price > 0 GROUP BY 1) SELECT (SELECT disc_count FROM anom) / NULLIF((SELECT AVG(disc_count) FROM ctrl), 0) AS discounted_line_ratio",
+                "predicate": "If H is true, the ratio of UK discounted line-item count on 2011-03-25 to the average UK discounted line-item count on same-weekday control dates in the surrounding 8 weeks is >= 2.0.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH base AS (SELECT stock_code, MEDIAN(price) AS med_price FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND quantity > 0 AND price > 0 GROUP BY stock_code), anom AS (SELECT COUNT(*) FILTER(WHERE s.price <= 0.8 * b.med_price) AS disc_count FROM sales AS s JOIN base AS b ON s.stock_code = b.stock_code WHERE s.country = 'United Kingdom' AND CAST(s.invoice_date AS DATE) = CAST('2011-03-25' AS DATE) AND s.quantity > 0 AND s.price > 0), ctrl AS (SELECT CAST(s.invoice_date AS DATE) AS dt, COUNT(*) FILTER(WHERE s.price <= 0.8 * b.med_price) AS disc_count FROM sales AS s JOIN base AS b ON s.stock_code = b.stock_code WHERE s.country = 'United Kingdom' AND CAST(s.invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND CAST(s.invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(s.invoice_date) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND s.quantity > 0 AND s.price > 0 GROUP BY 1) SELECT (SELECT disc_count FROM anom) / NULLIF((SELECT AVG(disc_count) FROM ctrl), 0) AS discounted_line_ratio",
+                "predicate": "If H is true, the ratio of UK discounted line-item count on 2011-03-25 to the average UK discounted line-item count on same-weekday control dates in the surrounding 8 weeks is >= 2.0.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "rows": [
+                  {
+                    "discounted_line_ratio": 3.6296296296296298
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 15
+              }
+            ]
+          },
+          {
+            "id": "h18",
+            "category": "business",
+            "statement": "A single UK wholesale customer placed an unusually large multi-line order on 2011-03-25, driving the spike.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, customer_id, invoice, stock_code, revenue FROM sales WHERE country = 'United Kingdom' AND NOT customer_id IS NULL), cust_day AS (SELECT d, customer_id, SUM(revenue) AS rev FROM uk GROUP BY d, customer_id), day_total AS (SELECT SUM(revenue) AS total_rev FROM uk WHERE d = CAST('2011-03-25' AS DATE)), anom_top AS (SELECT customer_id, rev FROM cust_day WHERE d = CAST('2011-03-25' AS DATE) ORDER BY rev DESC LIMIT 1), hist AS (SELECT customer_id, MEDIAN(rev) AS med_rev FROM cust_day WHERE d <> CAST('2011-03-25' AS DATE) GROUP BY customer_id), top_invoice AS (SELECT invoice, SUM(revenue) AS inv_rev, COUNT(*) AS n_rows, COUNT(DISTINCT stock_code) AS n_skus FROM uk WHERE d = CAST('2011-03-25' AS DATE) AND customer_id = (SELECT customer_id FROM anom_top) GROUP BY invoice ORDER BY inv_rev DESC LIMIT 1) SELECT CASE WHEN ti.n_skus >= 10 AND ti.n_rows <= ti.n_skus * 1.2 AND \"at\".rev / NULLIF(dt.total_rev, 0) >= 0.4 THEN \"at\".rev / NULLIF(h.med_rev, 0) ELSE 0 END AS metric FROM anom_top AS \"at\" JOIN hist AS h ON h.customer_id = \"at\".customer_id CROSS JOIN top_invoice AS ti CROSS JOIN day_total AS dt",
+                "predicate": "If H is true, the top UK customer on 2011-03-25 accounts for >=40% of UK revenue that day, their largest invoice has >=10 distinct stock codes with no duplicate-row inflation (rows <= 1.2*distinct stock codes), and their anomaly-day revenue is >=5x their median daily revenue on other days; query returns that ratio, otherwise 0.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, customer_id, invoice, stock_code, revenue FROM sales WHERE country = 'United Kingdom' AND NOT customer_id IS NULL), cust_day AS (SELECT d, customer_id, SUM(revenue) AS rev FROM uk GROUP BY d, customer_id), day_total AS (SELECT SUM(revenue) AS total_rev FROM uk WHERE d = CAST('2011-03-25' AS DATE)), anom_top AS (SELECT customer_id, rev FROM cust_day WHERE d = CAST('2011-03-25' AS DATE) ORDER BY rev DESC LIMIT 1), hist AS (SELECT customer_id, MEDIAN(rev) AS med_rev FROM cust_day WHERE d <> CAST('2011-03-25' AS DATE) GROUP BY customer_id), top_invoice AS (SELECT invoice, SUM(revenue) AS inv_rev, COUNT(*) AS n_rows, COUNT(DISTINCT stock_code) AS n_skus FROM uk WHERE d = CAST('2011-03-25' AS DATE) AND customer_id = (SELECT customer_id FROM anom_top) GROUP BY invoice ORDER BY inv_rev DESC LIMIT 1) SELECT CASE WHEN ti.n_skus >= 10 AND ti.n_rows <= ti.n_skus * 1.2 AND \"at\".rev / NULLIF(dt.total_rev, 0) >= 0.4 THEN \"at\".rev / NULLIF(h.med_rev, 0) ELSE 0 END AS metric FROM anom_top AS \"at\" JOIN hist AS h ON h.customer_id = \"at\".customer_id CROSS JOIN top_invoice AS ti CROSS JOIN day_total AS dt",
+                "predicate": "If H is true, the top UK customer on 2011-03-25 accounts for >=40% of UK revenue that day, their largest invoice has >=10 distinct stock codes with no duplicate-row inflation (rows <= 1.2*distinct stock codes), and their anomaly-day revenue is >=5x their median daily revenue on other days; query returns that ratio, otherwise 0.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5.0
+                },
+                "rows": [
+                  {
+                    "metric": 0.0
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 27
+              }
+            ]
+          },
+          {
+            "id": "h19",
+            "category": "business",
+            "statement": "A UK price change or bulk-pricing tier on 2011-03-25 raised revenue per unit across high-quantity lines.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH day AS (SELECT SUM(revenue) / NULLIF(SUM(quantity), 0) AS rpu FROM sales WHERE country = 'United Kingdom' AND quantity >= 10 AND price > 0 AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT SUM(revenue) / NULLIF(SUM(quantity), 0) AS rpu FROM sales WHERE country = 'United Kingdom' AND quantity >= 10 AND price > 0 AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(invoice_date) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT day.rpu / NULLIF(ctrl.rpu, 0) AS ratio FROM day, ctrl",
+                "predicate": "If H is true, UK high-quantity revenue per unit on 2011-03-25 is at least 1.2x the same-weekday control average in the surrounding 8 weeks; query returns ratio >= 1.2.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.2
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH day AS (SELECT SUM(revenue) / NULLIF(SUM(quantity), 0) AS rpu FROM sales WHERE country = 'United Kingdom' AND quantity >= 10 AND price > 0 AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT SUM(revenue) / NULLIF(SUM(quantity), 0) AS rpu FROM sales WHERE country = 'United Kingdom' AND quantity >= 10 AND price > 0 AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(invoice_date) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT day.rpu / NULLIF(ctrl.rpu, 0) AS ratio FROM day, ctrl",
+                "predicate": "If H is true, UK high-quantity revenue per unit on 2011-03-25 is at least 1.2x the same-weekday control average in the surrounding 8 weeks; query returns ratio >= 1.2.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.2
+                },
+                "rows": [
+                  {
+                    "ratio": 1.5195409737345595
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 9
+              }
+            ]
+          },
+          {
+            "id": "h20",
+            "category": "business",
+            "statement": "The same UK invoice rows were ingested twice on 2011-03-25, duplicating invoice numbers and revenue.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT invoice, stock_code, quantity, price, CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom'), line_groups AS (SELECT d, invoice, stock_code, quantity, price, COUNT(*) AS n FROM uk GROUP BY d, invoice, stock_code, quantity, price), daily AS (SELECT d, SUM(n - 1) AS extra_duplicate_rows FROM line_groups GROUP BY d), anom AS (SELECT extra_duplicate_rows AS a FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(extra_duplicate_rows) AS c FROM daily WHERE d BETWEEN CAST('2011-03-18' AS DATE) AND CAST('2011-04-01' AS DATE) AND d <> CAST('2011-03-25' AS DATE)) SELECT (a + 1.0) / (c + 1.0) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, the ratio of extra exact-duplicate UK line-item rows on 2011-03-25 to the average extra-duplicate count in the surrounding 14-day control window is at least 2.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT invoice, stock_code, quantity, price, CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom'), line_groups AS (SELECT d, invoice, stock_code, quantity, price, COUNT(*) AS n FROM uk GROUP BY d, invoice, stock_code, quantity, price), daily AS (SELECT d, SUM(n - 1) AS extra_duplicate_rows FROM line_groups GROUP BY d), anom AS (SELECT extra_duplicate_rows AS a FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(extra_duplicate_rows) AS c FROM daily WHERE d BETWEEN CAST('2011-03-18' AS DATE) AND CAST('2011-04-01' AS DATE) AND d <> CAST('2011-03-25' AS DATE)) SELECT (a + 1.0) / (c + 1.0) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, the ratio of extra exact-duplicate UK line-item rows on 2011-03-25 to the average extra-duplicate count in the surrounding 14-day control window is at least 2.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "rows": [
+                  {
+                    "ratio": 69.71707317073171
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 10
+              }
+            ]
+          },
+          {
+            "id": "h21",
+            "category": "definitional",
+            "statement": "UK revenue on 2011-03-25 double-counts duplicated invoice rows sharing invoice number and timestamp, inflating gross revenue.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT invoice, invoice_date, CAST(invoice_date AS DATE) AS d, stock_code, quantity, price, revenue, ROW_NUMBER() OVER (PARTITION BY invoice, invoice_date, country, stock_code, quantity, price ORDER BY revenue) AS rn FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE)), daily AS (SELECT d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_excess FROM uk GROUP BY d), anom AS (SELECT dup_excess FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(dup_excess) AS avg_ctrl FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND STRFTIME(d, '%w') = '5') SELECT COALESCE((SELECT dup_excess FROM anom), 0) - COALESCE((SELECT avg_ctrl FROM ctrl), 0) AS excess_vs_control",
+                "predicate": "If H is true, this query returns the anomaly-day UK exact-duplicate line-item revenue excess minus the average same-weekday (Friday) UK duplicate excess in control weeks, and it is >= 15000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 15000.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT invoice, invoice_date, CAST(invoice_date AS DATE) AS d, stock_code, quantity, price, revenue, ROW_NUMBER() OVER (PARTITION BY invoice, invoice_date, country, stock_code, quantity, price ORDER BY revenue) AS rn FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE)), daily AS (SELECT d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_excess FROM uk GROUP BY d), anom AS (SELECT dup_excess FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(dup_excess) AS avg_ctrl FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND STRFTIME(d, '%w') = '5') SELECT COALESCE((SELECT dup_excess FROM anom), 0) - COALESCE((SELECT avg_ctrl FROM ctrl), 0) AS excess_vs_control",
+                "predicate": "If H is true, this query returns the anomaly-day UK exact-duplicate line-item revenue excess minus the average same-weekday (Friday) UK duplicate excess in control weeks, and it is >= 15000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 15000.0
+                },
+                "rows": [
+                  {
+                    "excess_vs_control": 24070.472857142846
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 41
+              }
+            ]
+          },
+          {
+            "id": "h22",
+            "category": "definitional",
+            "statement": "Metric includes negative-quantity return rows inconsistently, so gross versus net revenue definition shifted for UK on that date.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk_fridays AS (SELECT CAST(invoice_date AS DATE) AS d, -SUM(CASE WHEN quantity < 0 THEN revenue ELSE 0 END) AS return_mag FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND DAYOFWEEK(CAST(invoice_date AS DATE)) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) GROUP BY CAST(invoice_date AS DATE)), anom AS (SELECT return_mag FROM uk_fridays WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(return_mag) AS avg_return_mag FROM uk_fridays WHERE d <> CAST('2011-03-25' AS DATE)) SELECT anom.return_mag / NULLIF(ctrl.avg_return_mag, 0) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, the negative-quantity return revenue magnitude for United Kingdom on 2011-03-25 is at least 5x the average negative-quantity return revenue magnitude for United Kingdom on the same weekday in the surrounding 8 weeks (excluding the anomaly date).",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk_fridays AS (SELECT CAST(invoice_date AS DATE) AS d, -SUM(CASE WHEN quantity < 0 THEN revenue ELSE 0 END) AS return_mag FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND DAYOFWEEK(CAST(invoice_date AS DATE)) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) GROUP BY CAST(invoice_date AS DATE)), anom AS (SELECT return_mag FROM uk_fridays WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(return_mag) AS avg_return_mag FROM uk_fridays WHERE d <> CAST('2011-03-25' AS DATE)) SELECT anom.return_mag / NULLIF(ctrl.avg_return_mag, 0) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, the negative-quantity return revenue magnitude for United Kingdom on 2011-03-25 is at least 5x the average negative-quantity return revenue magnitude for United Kingdom on the same weekday in the surrounding 8 weeks (excluding the anomaly date).",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 5.0
+                },
+                "rows": [
+                  {
+                    "ratio": 0.6954599098619152
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 7
+              }
+            ]
+          },
+          {
+            "id": "h23",
+            "category": "definitional",
+            "statement": "Shipping or postage stock codes (POST, M, D) were newly included in UK revenue that day, adding non-product charges.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN country = 'United Kingdom' AND stock_code IN ('POST', 'M', 'D') THEN revenue ELSE 0 END) AS nonprod_rev FROM sales WHERE CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY 1), anom AS (SELECT COALESCE(MAX(CASE WHEN d = CAST('2011-03-25' AS DATE) THEN nonprod_rev END), 0) AS a FROM daily), ctrl AS (SELECT COALESCE(MAX(nonprod_rev), 0) AS c FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND EXTRACT(ISODOW FROM d) = EXTRACT(ISODOW FROM CAST('2011-03-25' AS DATE))) SELECT a - c AS excess_nonprod_rev FROM anom, ctrl",
+                "predicate": "If H is true, UK revenue from stock codes POST/M/D on 2011-03-25 exceeds the maximum same-weekday UK revenue from those codes in the surrounding 8 weeks by at least 20000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 20000.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN country = 'United Kingdom' AND stock_code IN ('POST', 'M', 'D') THEN revenue ELSE 0 END) AS nonprod_rev FROM sales WHERE CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY 1), anom AS (SELECT COALESCE(MAX(CASE WHEN d = CAST('2011-03-25' AS DATE) THEN nonprod_rev END), 0) AS a FROM daily), ctrl AS (SELECT COALESCE(MAX(nonprod_rev), 0) AS c FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND EXTRACT(ISODOW FROM d) = EXTRACT(ISODOW FROM CAST('2011-03-25' AS DATE))) SELECT a - c AS excess_nonprod_rev FROM anom, ctrl",
+                "predicate": "If H is true, UK revenue from stock codes POST/M/D on 2011-03-25 exceeds the maximum same-weekday UK revenue from those codes in the surrounding 8 weeks by at least 20000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 20000.0
+                },
+                "rows": [
+                  {
+                    "excess_nonprod_rev": -480.04
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 7
+              }
+            ]
+          },
+          {
+            "id": "h24",
+            "category": "definitional",
+            "statement": "Aggregation grain changed to sum line-item quantity*price without deduplicating per invoice, inflating UK daily revenue.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT invoice, stock_code, description, quantity, price, customer_id, CAST(invoice_date AS DATE) AS d, revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE)), dup AS (SELECT d, invoice, stock_code, description, quantity, price, customer_id, COUNT(*) AS c, SUM(revenue) AS rev FROM uk GROUP BY d, invoice, stock_code, description, quantity, price, customer_id HAVING COUNT(*) > 1), daily AS (SELECT d, SUM((c - 1) * rev / c) AS dup_excess FROM dup GROUP BY d), days AS (SELECT DISTINCT d FROM uk), ctrl AS (SELECT MAX(COALESCE(daily.dup_excess, 0)) AS max_ctrl FROM days LEFT JOIN daily USING (d) WHERE days.d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(days.d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))), anom AS (SELECT COALESCE(MAX(dup_excess), 0) AS x FROM daily WHERE d = CAST('2011-03-25' AS DATE)) SELECT anom.x / (COALESCE(ctrl.max_ctrl, 0) + 1) AS dup_ratio FROM anom, ctrl",
+                "predicate": "If H is true, the anomaly day's exact-duplicate excess revenue in the UK is at least 2x the maximum same-weekday control day's duplicate excess (plus 1), i.e. dup_ratio >= 2.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT invoice, stock_code, description, quantity, price, customer_id, CAST(invoice_date AS DATE) AS d, revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE)), dup AS (SELECT d, invoice, stock_code, description, quantity, price, customer_id, COUNT(*) AS c, SUM(revenue) AS rev FROM uk GROUP BY d, invoice, stock_code, description, quantity, price, customer_id HAVING COUNT(*) > 1), daily AS (SELECT d, SUM((c - 1) * rev / c) AS dup_excess FROM dup GROUP BY d), days AS (SELECT DISTINCT d FROM uk), ctrl AS (SELECT MAX(COALESCE(daily.dup_excess, 0)) AS max_ctrl FROM days LEFT JOIN daily USING (d) WHERE days.d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(days.d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))), anom AS (SELECT COALESCE(MAX(dup_excess), 0) AS x FROM daily WHERE d = CAST('2011-03-25' AS DATE)) SELECT anom.x / (COALESCE(ctrl.max_ctrl, 0) + 1) AS dup_ratio FROM anom, ctrl",
+                "predicate": "If H is true, the anomaly day's exact-duplicate excess revenue in the UK is at least 2x the maximum same-weekday control day's duplicate excess (plus 1), i.e. dup_ratio >= 2.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 2.0
+                },
+                "rows": [
+                  {
+                    "dup_ratio": 234.387284922718
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 18
+              }
+            ]
+          },
+          {
+            "id": "h25",
+            "category": "definitional",
+            "statement": "On 2011-03-25, UK revenue counted gross including VAT/shipping lines, inflating the total versus the net-of-tax expected baseline.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH base AS (SELECT CAST(invoice_date AS DATE) AS d, CASE WHEN stock_code IN ('POST', 'M', 'D', 'BANK CHARGES', 'C2', 'AMAZONFEE', 'SP1002') OR UPPER(stock_code) LIKE '%VAT%' THEN 1 ELSE 0 END AS is_nonproduct, revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE)), agg AS (SELECT d, SUM(revenue) AS total_rev, SUM(CASE WHEN is_nonproduct = 1 THEN revenue ELSE 0 END) AS nonprod_rev FROM base GROUP BY d), shares AS (SELECT d, nonprod_rev / NULLIF(total_rev, 0) AS share FROM agg WHERE total_rev > 0), anom AS (SELECT share FROM shares WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(share) AS avg_share FROM shares WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT anom.share - ctrl.avg_share AS diff FROM anom, ctrl",
+                "predicate": "If H is true, the UK non-product/VAT/shipping revenue share on 2011-03-25 exceeds the average same-weekday UK share in surrounding weeks by at least 0.30.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 0.3
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH base AS (SELECT CAST(invoice_date AS DATE) AS d, CASE WHEN stock_code IN ('POST', 'M', 'D', 'BANK CHARGES', 'C2', 'AMAZONFEE', 'SP1002') OR UPPER(stock_code) LIKE '%VAT%' THEN 1 ELSE 0 END AS is_nonproduct, revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE)), agg AS (SELECT d, SUM(revenue) AS total_rev, SUM(CASE WHEN is_nonproduct = 1 THEN revenue ELSE 0 END) AS nonprod_rev FROM base GROUP BY d), shares AS (SELECT d, nonprod_rev / NULLIF(total_rev, 0) AS share FROM agg WHERE total_rev > 0), anom AS (SELECT share FROM shares WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(share) AS avg_share FROM shares WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT anom.share - ctrl.avg_share AS diff FROM anom, ctrl",
+                "predicate": "If H is true, the UK non-product/VAT/shipping revenue share on 2011-03-25 exceeds the average same-weekday UK share in surrounding weeks by at least 0.30.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 0.3
+                },
+                "rows": [
+                  {
+                    "diff": 0.06090633278714994
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 22
+              }
+            ]
+          },
+          {
+            "id": "h26",
+            "category": "definitional",
+            "statement": "Returns and cancellations were not netted for UK on that date, so negative-quantity lines were excluded or sign-flipped, raising revenue.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH anomaly AS (SELECT COALESCE(SUM(ABS(revenue)), 0) AS neg_abs FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE) AND quantity < 0), control AS (SELECT AVG(day_neg_abs) AS avg_neg_abs FROM (SELECT CAST(invoice_date AS DATE) AS d, SUM(ABS(revenue)) AS day_neg_abs FROM sales WHERE country = 'United Kingdom' AND quantity < 0 AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND STRFTIME(invoice_date, '%w') = STRFTIME(CAST('2011-03-25' AS DATE), '%w') GROUP BY 1) AS t) SELECT anomaly.neg_abs / NULLIF(control.avg_neg_abs, 0) AS ratio FROM anomaly, control",
+                "predicate": "If H is true, the absolute revenue of negative-quantity UK lines on 2011-03-25 is at least 3x the average absolute negative-quantity revenue on the same weekday in the surrounding 16 weeks (excluding the anomaly date).",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 3.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH anomaly AS (SELECT COALESCE(SUM(ABS(revenue)), 0) AS neg_abs FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE) AND quantity < 0), control AS (SELECT AVG(day_neg_abs) AS avg_neg_abs FROM (SELECT CAST(invoice_date AS DATE) AS d, SUM(ABS(revenue)) AS day_neg_abs FROM sales WHERE country = 'United Kingdom' AND quantity < 0 AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND STRFTIME(invoice_date, '%w') = STRFTIME(CAST('2011-03-25' AS DATE), '%w') GROUP BY 1) AS t) SELECT anomaly.neg_abs / NULLIF(control.avg_neg_abs, 0) AS ratio FROM anomaly, control",
+                "predicate": "If H is true, the absolute revenue of negative-quantity UK lines on 2011-03-25 is at least 3x the average absolute negative-quantity revenue on the same weekday in the surrounding 16 weeks (excluding the anomaly date).",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 3.0
+                },
+                "rows": [
+                  {
+                    "ratio": 1.0414518935267236
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 15
+              }
+            ]
+          },
+          {
+            "id": "h27",
+            "category": "definitional",
+            "statement": "Revenue was computed as quantity times price without currency conversion, so a non-GBP UK transaction was counted at face value rather than converted.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH control AS (SELECT stock_code, MEDIAN(price) AS med_price FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND price > 0 GROUP BY stock_code), anomaly AS (SELECT invoice, stock_code, price, revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE) AND price > 0), ratios AS (SELECT a.invoice, a.revenue, a.price / c.med_price AS ratio FROM anomaly AS a JOIN control AS c ON a.stock_code = c.stock_code WHERE c.med_price > 0), inv AS (SELECT invoice, SUM(CASE WHEN ratio >= 2 THEN 1 ELSE 0 END) AS high_lines, SUM(revenue) AS inv_rev FROM ratios GROUP BY invoice) SELECT COUNT(*) AS n FROM inv WHERE high_lines >= 1 AND inv_rev >= 1000",
+                "predicate": "If H is true, this query returns at least 1 UK invoice on 2011-03-25 whose line-item prices are at least 2x the UK median price for the same stock_code outside that date and whose invoice revenue is at least 1000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH control AS (SELECT stock_code, MEDIAN(price) AS med_price FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND price > 0 GROUP BY stock_code), anomaly AS (SELECT invoice, stock_code, price, revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE) AND price > 0), ratios AS (SELECT a.invoice, a.revenue, a.price / c.med_price AS ratio FROM anomaly AS a JOIN control AS c ON a.stock_code = c.stock_code WHERE c.med_price > 0), inv AS (SELECT invoice, SUM(CASE WHEN ratio >= 2 THEN 1 ELSE 0 END) AS high_lines, SUM(revenue) AS inv_rev FROM ratios GROUP BY invoice) SELECT COUNT(*) AS n FROM inv WHERE high_lines >= 1 AND inv_rev >= 1000",
+                "predicate": "If H is true, this query returns at least 1 UK invoice on 2011-03-25 whose line-item prices are at least 2x the UK median price for the same stock_code outside that date and whose invoice revenue is at least 1000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.0
+                },
+                "rows": [
+                  {
+                    "n": 2
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 202
+              }
+            ]
+          },
+          {
+            "id": "h28",
+            "category": "definitional",
+            "statement": "The aggregation grain changed to invoice-line level without deduplication, so duplicate invoice rows for UK were summed twice on that date.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, stock_code, quantity, price, revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE)), grp AS (SELECT d, invoice, stock_code, quantity, price, COUNT(*) AS c, SUM(revenue) AS rev FROM uk GROUP BY d, invoice, stock_code, quantity, price), dup_by_day AS (SELECT d, SUM(CASE WHEN c > 1 THEN rev * (c - 1) / c ELSE 0 END) AS dup_excess FROM grp GROUP BY d), anom AS (SELECT dup_excess FROM dup_by_day WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT MAX(dup_excess) AS max_ctrl FROM dup_by_day WHERE d <> CAST('2011-03-25' AS DATE) AND STRFTIME(d, '%w') = STRFTIME(CAST('2011-03-25' AS DATE), '%w')) SELECT COALESCE((SELECT dup_excess FROM anom), 0) - COALESCE((SELECT max_ctrl FROM ctrl), 0) AS diff",
+                "predicate": "If H is true, duplicate-excess revenue for UK on 2011-03-25 exceeds the maximum duplicate-excess revenue on the same weekday in the surrounding weeks by at least 10000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10000.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, stock_code, quantity, price, revenue FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE)), grp AS (SELECT d, invoice, stock_code, quantity, price, COUNT(*) AS c, SUM(revenue) AS rev FROM uk GROUP BY d, invoice, stock_code, quantity, price), dup_by_day AS (SELECT d, SUM(CASE WHEN c > 1 THEN rev * (c - 1) / c ELSE 0 END) AS dup_excess FROM grp GROUP BY d), anom AS (SELECT dup_excess FROM dup_by_day WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT MAX(dup_excess) AS max_ctrl FROM dup_by_day WHERE d <> CAST('2011-03-25' AS DATE) AND STRFTIME(d, '%w') = STRFTIME(CAST('2011-03-25' AS DATE), '%w')) SELECT COALESCE((SELECT dup_excess FROM anom), 0) - COALESCE((SELECT max_ctrl FROM ctrl), 0) AS diff",
+                "predicate": "If H is true, duplicate-excess revenue for UK on 2011-03-25 exceeds the maximum duplicate-excess revenue on the same weekday in the surrounding weeks by at least 10000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10000.0
+                },
+                "rows": [
+                  {
+                    "diff": 23973.200000000004
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 57
+              }
+            ]
+          },
+          {
+            "id": "h29",
+            "category": "business",
+            "statement": "A one-off large wholesale order from a single UK customer inflated 2011-03-25 revenue.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk_daily_customer AS (SELECT CAST(invoice_date AS DATE) AS d, customer_id, SUM(revenue) AS cust_rev FROM sales WHERE country = 'United Kingdom' AND NOT customer_id IS NULL GROUP BY 1, 2), daily_totals AS (SELECT d, SUM(cust_rev) AS total_rev, MAX(cust_rev) AS top_rev FROM uk_daily_customer GROUP BY d), shares AS (SELECT d, top_rev / NULLIF(total_rev, 0) AS top_share FROM daily_totals), anomaly AS (SELECT top_share FROM shares WHERE d = CAST('2011-03-25' AS DATE)), control AS (SELECT MEDIAN(top_share) AS med_share FROM shares WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT (SELECT top_share FROM anomaly) / NULLIF((SELECT med_share FROM control), 0) AS ratio",
+                "predicate": "If H is true, the top UK customer's share of UK revenue on 2011-03-25 is at least 1.5 times the median top-customer share on other Fridays in the UK.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk_daily_customer AS (SELECT CAST(invoice_date AS DATE) AS d, customer_id, SUM(revenue) AS cust_rev FROM sales WHERE country = 'United Kingdom' AND NOT customer_id IS NULL GROUP BY 1, 2), daily_totals AS (SELECT d, SUM(cust_rev) AS total_rev, MAX(cust_rev) AS top_rev FROM uk_daily_customer GROUP BY d), shares AS (SELECT d, top_rev / NULLIF(total_rev, 0) AS top_share FROM daily_totals), anomaly AS (SELECT top_share FROM shares WHERE d = CAST('2011-03-25' AS DATE)), control AS (SELECT MEDIAN(top_share) AS med_share FROM shares WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT (SELECT top_share FROM anomaly) / NULLIF((SELECT med_share FROM control), 0) AS ratio",
+                "predicate": "If H is true, the top UK customer's share of UK revenue on 2011-03-25 is at least 1.5 times the median top-customer share on other Fridays in the UK.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "rows": [
+                  {
+                    "ratio": 1.802783721025828
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 41
+              }
+            ]
+          },
+          {
+            "id": "h30",
+            "category": "business",
+            "statement": "A promotional campaign or price discount on 2011-03-25 drove a UK sales spike across many products.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH anomaly AS (SELECT stock_code, SUM(revenue) AS rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE) GROUP BY stock_code), control_days AS (SELECT DISTINCT CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE) AND EXTRACT('isodow' FROM invoice_date) = 5 AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE)), control AS (SELECT s.stock_code, c.d, SUM(s.revenue) AS rev FROM sales AS s JOIN control_days AS c ON CAST(s.invoice_date AS DATE) = c.d WHERE s.country = 'United Kingdom' GROUP BY s.stock_code, c.d), control_med AS (SELECT stock_code, MEDIAN(rev) AS med_rev FROM control GROUP BY stock_code), ratios AS (SELECT a.rev / NULLIF(cm.med_rev, 0) AS ratio FROM anomaly AS a JOIN control_med AS cm ON a.stock_code = cm.stock_code WHERE a.rev > 0 AND cm.med_rev > 0) SELECT MEDIAN(ratio) AS median_ratio FROM ratios",
+                "predicate": "If H is true (a broad UK promotion/discount on 2011-03-25), the median across UK stock_codes of anomaly-day revenue divided by their median revenue on other Fridays in the control window is >= 1.5.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH anomaly AS (SELECT stock_code, SUM(revenue) AS rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE) GROUP BY stock_code), control_days AS (SELECT DISTINCT CAST(invoice_date AS DATE) AS d FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-05-20' AS DATE) AND EXTRACT('isodow' FROM invoice_date) = 5 AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE)), control AS (SELECT s.stock_code, c.d, SUM(s.revenue) AS rev FROM sales AS s JOIN control_days AS c ON CAST(s.invoice_date AS DATE) = c.d WHERE s.country = 'United Kingdom' GROUP BY s.stock_code, c.d), control_med AS (SELECT stock_code, MEDIAN(rev) AS med_rev FROM control GROUP BY stock_code), ratios AS (SELECT a.rev / NULLIF(cm.med_rev, 0) AS ratio FROM anomaly AS a JOIN control_med AS cm ON a.stock_code = cm.stock_code WHERE a.rev > 0 AND cm.med_rev > 0) SELECT MEDIAN(ratio) AS median_ratio FROM ratios",
+                "predicate": "If H is true (a broad UK promotion/discount on 2011-03-25), the median across UK stock_codes of anomaly-day revenue divided by their median revenue on other Fridays in the control window is >= 1.5.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "rows": [
+                  {
+                    "median_ratio": 1.5
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 71
+              }
+            ]
+          },
+          {
+            "id": "h31",
+            "category": "business",
+            "statement": "A price increase on high-volume UK stock codes raised revenue on 2011-03-25 without extra units.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH d AS (SELECT CAST('2011-03-25' AS DATE) AS dt), ctrl AS (SELECT stock_code, SUM(quantity) AS qty_ctrl, SUM(revenue) AS rev_ctrl FROM sales, d WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) < d.dt AND CAST(invoice_date AS DATE) >= CAST((d.dt - INTERVAL '28' DAYS) AS DATE) AND DAYOFWEEK(CAST(invoice_date AS DATE)) = DAYOFWEEK(d.dt) AND quantity > 0 AND price > 0 AND NOT stock_code IN ('POST', 'M', 'D', 'BANK CHARGES', 'PADS', 'DOT') GROUP BY stock_code), high_vol AS (SELECT stock_code FROM ctrl ORDER BY qty_ctrl DESC LIMIT 20), anom AS (SELECT SUM(quantity) AS qty_anom, SUM(revenue) AS rev_anom FROM sales, d WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = d.dt AND quantity > 0 AND price > 0 AND stock_code IN (SELECT stock_code FROM high_vol)), ctrl_agg AS (SELECT SUM(qty_ctrl) AS qty_ctrl, SUM(rev_ctrl) AS rev_ctrl FROM ctrl WHERE stock_code IN (SELECT stock_code FROM high_vol)) SELECT CASE WHEN (SELECT qty_anom FROM anom) <= (SELECT qty_ctrl / 4.0 FROM ctrl_agg) THEN ((SELECT rev_anom FROM anom) / NULLIF((SELECT qty_anom FROM anom), 0)) / NULLIF(((SELECT rev_ctrl FROM ctrl_agg) / NULLIF((SELECT qty_ctrl FROM ctrl_agg), 0)), 0) ELSE 0 END AS price_ratio",
+                "predicate": "If H is true, this query returns the anomaly-day/control price-per-unit ratio for the top-20 high-volume UK stock codes, provided anomaly-day quantity is no higher than the prior-4-same-weekday-Friday average; otherwise it returns 0. Expect >= 1.2.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.2
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH d AS (SELECT CAST('2011-03-25' AS DATE) AS dt), ctrl AS (SELECT stock_code, SUM(quantity) AS qty_ctrl, SUM(revenue) AS rev_ctrl FROM sales, d WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) < d.dt AND CAST(invoice_date AS DATE) >= CAST((d.dt - INTERVAL '28' DAYS) AS DATE) AND DAYOFWEEK(CAST(invoice_date AS DATE)) = DAYOFWEEK(d.dt) AND quantity > 0 AND price > 0 AND NOT stock_code IN ('POST', 'M', 'D', 'BANK CHARGES', 'PADS', 'DOT') GROUP BY stock_code), high_vol AS (SELECT stock_code FROM ctrl ORDER BY qty_ctrl DESC LIMIT 20), anom AS (SELECT SUM(quantity) AS qty_anom, SUM(revenue) AS rev_anom FROM sales, d WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = d.dt AND quantity > 0 AND price > 0 AND stock_code IN (SELECT stock_code FROM high_vol)), ctrl_agg AS (SELECT SUM(qty_ctrl) AS qty_ctrl, SUM(rev_ctrl) AS rev_ctrl FROM ctrl WHERE stock_code IN (SELECT stock_code FROM high_vol)) SELECT CASE WHEN (SELECT qty_anom FROM anom) <= (SELECT qty_ctrl / 4.0 FROM ctrl_agg) THEN ((SELECT rev_anom FROM anom) / NULLIF((SELECT qty_anom FROM anom), 0)) / NULLIF(((SELECT rev_ctrl FROM ctrl_agg) / NULLIF((SELECT qty_ctrl FROM ctrl_agg), 0)), 0) ELSE 0 END AS price_ratio",
+                "predicate": "If H is true, this query returns the anomaly-day/control price-per-unit ratio for the top-20 high-volume UK stock codes, provided anomaly-day quantity is no higher than the prior-4-same-weekday-Friday average; otherwise it returns 0. Expect >= 1.2.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.2
+                },
+                "rows": [
+                  {
+                    "price_ratio": 1.7284898497124381
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 131
+              }
+            ]
+          },
+          {
+            "id": "h32",
+            "category": "business",
+            "statement": "Duplicate ingestion of UK invoice rows on 2011-03-25 double-counted revenue, not real demand.",
+            "verdict": "survived",
+            "is_true_cause": true,
+            "queries": [
+              {
+                "sql": "WITH base AS (SELECT invoice, stock_code, quantity, price, invoice_date, customer_id, country, revenue, ROW_NUMBER() OVER (PARTITION BY invoice, stock_code, quantity, price, invoice_date, customer_id, country ORDER BY invoice) AS rn FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-04-22' AS DATE)), daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_rev FROM base GROUP BY 1), anom AS (SELECT dup_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT MAX(dup_rev) AS max_ctrl FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT COALESCE((SELECT dup_rev FROM anom), 0) - COALESCE((SELECT max_ctrl FROM ctrl), 0) AS excess_dup_rev",
+                "predicate": "If H is true, this query returns the excess duplicate-row revenue on 2011-03-25 in the UK over the maximum duplicate-row revenue on other same-weekday UK days in the surrounding window, and that excess is >= 10000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10000.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH base AS (SELECT invoice, stock_code, quantity, price, invoice_date, customer_id, country, revenue, ROW_NUMBER() OVER (PARTITION BY invoice, stock_code, quantity, price, invoice_date, customer_id, country ORDER BY invoice) AS rn FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-28' AS DATE) AND CAST('2011-04-22' AS DATE)), daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN rn > 1 THEN revenue ELSE 0 END) AS dup_rev FROM base GROUP BY 1), anom AS (SELECT dup_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT MAX(dup_rev) AS max_ctrl FROM daily WHERE d <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE))) SELECT COALESCE((SELECT dup_rev FROM anom), 0) - COALESCE((SELECT max_ctrl FROM ctrl), 0) AS excess_dup_rev",
+                "predicate": "If H is true, this query returns the excess duplicate-row revenue on 2011-03-25 in the UK over the maximum duplicate-row revenue on other same-weekday UK days in the surrounding window, and that excess is >= 10000.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 10000.0
+                },
+                "rows": [
+                  {
+                    "excess_dup_rev": 24009.550000000007
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 68
+              }
+            ]
+          },
+          {
+            "id": "h33",
+            "category": "seasonality",
+            "statement": "UK revenue spike reflects Mothering Sunday gift buying on 2011-03-25, inflating that day's UK sales.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk_days AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(revenue) AS rev, COUNT(DISTINCT invoice) AS inv FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) IN (CAST('2011-03-25' AS DATE), CAST('2011-02-25' AS DATE), CAST('2011-03-04' AS DATE), CAST('2011-03-11' AS DATE), CAST('2011-03-18' AS DATE), CAST('2011-04-01' AS DATE), CAST('2011-04-08' AS DATE), CAST('2011-04-15' AS DATE), CAST('2011-04-22' AS DATE)) GROUP BY 1), anom AS (SELECT rev, inv FROM uk_days WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(rev) AS avg_rev, AVG(inv) AS avg_inv FROM uk_days WHERE d <> CAST('2011-03-25' AS DATE)) SELECT LEAST(anom.rev / ctrl.avg_rev, anom.inv / ctrl.avg_inv) AS score FROM anom, ctrl",
+                "predicate": "If H is true, this query returns the minimum of the UK anomaly-day vs control-Friday revenue ratio and distinct-invoice-count ratio, and it is >= 1.5.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk_days AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(revenue) AS rev, COUNT(DISTINCT invoice) AS inv FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) IN (CAST('2011-03-25' AS DATE), CAST('2011-02-25' AS DATE), CAST('2011-03-04' AS DATE), CAST('2011-03-11' AS DATE), CAST('2011-03-18' AS DATE), CAST('2011-04-01' AS DATE), CAST('2011-04-08' AS DATE), CAST('2011-04-15' AS DATE), CAST('2011-04-22' AS DATE)) GROUP BY 1), anom AS (SELECT rev, inv FROM uk_days WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(rev) AS avg_rev, AVG(inv) AS avg_inv FROM uk_days WHERE d <> CAST('2011-03-25' AS DATE)) SELECT LEAST(anom.rev / ctrl.avg_rev, anom.inv / ctrl.avg_inv) AS score FROM anom, ctrl",
+                "predicate": "If H is true, this query returns the minimum of the UK anomaly-day vs control-Friday revenue ratio and distinct-invoice-count ratio, and it is >= 1.5.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "rows": [
+                  {
+                    "score": 0.7932405566600397
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 35
+              }
+            ]
+          },
+          {
+            "id": "h34",
+            "category": "seasonality",
+            "statement": "End-of-month payday cycle lifted UK orders on 2011-03-25, concentrating invoices near month boundary.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, invoice FROM sales WHERE country = 'United Kingdom'), anom AS (SELECT COUNT(DISTINCT invoice) AS c FROM uk WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(c) AS avg_c FROM (SELECT d, COUNT(DISTINCT invoice) AS c FROM uk WHERE DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND d <> CAST('2011-03-25' AS DATE) AND d BETWEEN CAST('2011-01-01' AS DATE) AND CAST('2011-12-31' AS DATE) GROUP BY d) AS t) SELECT anom.c / NULLIF(ctrl.avg_c, 0) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, this query returns a ratio >= 1.5: distinct UK invoice count on 2011-03-25 divided by average distinct UK invoice count on other same-weekday dates in 2011.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk AS (SELECT CAST(invoice_date AS DATE) AS d, invoice FROM sales WHERE country = 'United Kingdom'), anom AS (SELECT COUNT(DISTINCT invoice) AS c FROM uk WHERE d = CAST('2011-03-25' AS DATE)), ctrl AS (SELECT AVG(c) AS avg_c FROM (SELECT d, COUNT(DISTINCT invoice) AS c FROM uk WHERE DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND d <> CAST('2011-03-25' AS DATE) AND d BETWEEN CAST('2011-01-01' AS DATE) AND CAST('2011-12-31' AS DATE) GROUP BY d) AS t) SELECT anom.c / NULLIF(ctrl.avg_c, 0) AS ratio FROM anom, ctrl",
+                "predicate": "If H is true, this query returns a ratio >= 1.5: distinct UK invoice count on 2011-03-25 divided by average distinct UK invoice count on other same-weekday dates in 2011.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "rows": [
+                  {
+                    "ratio": 0.7589001447178003
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 17
+              }
+            ]
+          },
+          {
+            "id": "h35",
+            "category": "seasonality",
+            "statement": "Post-Christmas restocking surge pushed UK wholesale orders to peak on 2011-03-25 before spring lull.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH uk_day AS (SELECT invoice, SUM(revenue) AS inv_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE) GROUP BY invoice), top_inv AS (SELECT invoice FROM uk_day ORDER BY inv_rev DESC LIMIT 1), anom_excl AS (SELECT SUM(inv_rev) AS rev_excl FROM uk_day WHERE NOT invoice IN (SELECT invoice FROM top_inv)), control AS (SELECT AVG(day_rev) AS avg_ctrl FROM (SELECT CAST(invoice_date AS DATE) AS d, SUM(revenue) AS day_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(invoice_date) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) GROUP BY CAST(invoice_date AS DATE)) AS t) SELECT (SELECT rev_excl FROM anom_excl) / NULLIF((SELECT avg_ctrl FROM control), 0) AS ratio",
+                "predicate": "If H is true, UK revenue on 2011-03-25 excluding its single largest invoice is at least 1.25x the average UK revenue on the same weekday (Friday) in the surrounding 8 weeks.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.25
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH uk_day AS (SELECT invoice, SUM(revenue) AS inv_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE) GROUP BY invoice), top_inv AS (SELECT invoice FROM uk_day ORDER BY inv_rev DESC LIMIT 1), anom_excl AS (SELECT SUM(inv_rev) AS rev_excl FROM uk_day WHERE NOT invoice IN (SELECT invoice FROM top_inv)), control AS (SELECT AVG(day_rev) AS avg_ctrl FROM (SELECT CAST(invoice_date AS DATE) AS d, SUM(revenue) AS day_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) AND DAYOFWEEK(invoice_date) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) GROUP BY CAST(invoice_date AS DATE)) AS t) SELECT (SELECT rev_excl FROM anom_excl) / NULLIF((SELECT avg_ctrl FROM control), 0) AS ratio",
+                "predicate": "If H is true, UK revenue on 2011-03-25 excluding its single largest invoice is at least 1.25x the average UK revenue on the same weekday (Friday) in the surrounding 8 weeks.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.25
+                },
+                "rows": [
+                  {
+                    "ratio": 1.904680956545312
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 59
+              }
+            ]
+          },
+          {
+            "id": "h36",
+            "category": "seasonality",
+            "statement": "UK March quarter-end budget flush caused customers to place large orders on 2011-03-25.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH inv AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, SUM(revenue) AS inv_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY 1, 2), daily AS (SELECT d, AVG(inv_rev) AS avg_inv_rev FROM inv GROUP BY d) SELECT (SELECT avg_inv_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)) / NULLIF((SELECT AVG(avg_inv_rev) FROM daily WHERE DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND d <> CAST('2011-03-25' AS DATE)), 0) AS ratio",
+                "predicate": "If the UK quarter-end budget-flush hypothesis is true, UK average invoice revenue on 2011-03-25 is at least 1.5x the average UK invoice revenue on the same weekday (Friday) in surrounding weeks, excluding 2011-03-25.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH inv AS (SELECT CAST(invoice_date AS DATE) AS d, invoice, SUM(revenue) AS inv_rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY 1, 2), daily AS (SELECT d, AVG(inv_rev) AS avg_inv_rev FROM inv GROUP BY d) SELECT (SELECT avg_inv_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)) / NULLIF((SELECT AVG(avg_inv_rev) FROM daily WHERE DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND d <> CAST('2011-03-25' AS DATE)), 0) AS ratio",
+                "predicate": "If the UK quarter-end budget-flush hypothesis is true, UK average invoice revenue on 2011-03-25 is at least 1.5x the average UK invoice revenue on the same weekday (Friday) in surrounding weeks, excluding 2011-03-25.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "rows": [
+                  {
+                    "ratio": 2.736398265130615
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 28
+              }
+            ]
+          },
+          {
+            "id": "h37",
+            "category": "seasonality",
+            "statement": "Pre-Christmas Friday stock-up on 2011-03-25 inflated UK order volume beyond typical seasonal baseline.",
+            "verdict": "survived",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH anomaly AS (SELECT SUM(revenue) AS rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE)), control AS (SELECT AVG(day_rev) AS avg_rev FROM (SELECT CAST(invoice_date AS DATE) AS d, SUM(revenue) AS day_rev FROM sales WHERE country = 'United Kingdom' AND DAYOFWEEK(CAST(invoice_date AS DATE)) = 5 AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-07' AS DATE) AND CAST('2011-06-24' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) GROUP BY 1) AS t) SELECT (SELECT rev FROM anomaly) / NULLIF((SELECT avg_rev FROM control), 0) AS ratio",
+                "predicate": "If the seasonality hypothesis is true, UK revenue on 2011-03-25 is at least 1.5x the average UK revenue on other Fridays in the surrounding Jan-Jun 2011 control window (ratio >= 1.5).",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH anomaly AS (SELECT SUM(revenue) AS rev FROM sales WHERE country = 'United Kingdom' AND CAST(invoice_date AS DATE) = CAST('2011-03-25' AS DATE)), control AS (SELECT AVG(day_rev) AS avg_rev FROM (SELECT CAST(invoice_date AS DATE) AS d, SUM(revenue) AS day_rev FROM sales WHERE country = 'United Kingdom' AND DAYOFWEEK(CAST(invoice_date AS DATE)) = 5 AND CAST(invoice_date AS DATE) BETWEEN CAST('2011-01-07' AS DATE) AND CAST('2011-06-24' AS DATE) AND CAST(invoice_date AS DATE) <> CAST('2011-03-25' AS DATE) GROUP BY 1) AS t) SELECT (SELECT rev FROM anomaly) / NULLIF((SELECT avg_rev FROM control), 0) AS ratio",
+                "predicate": "If the seasonality hypothesis is true, UK revenue on 2011-03-25 is at least 1.5x the average UK revenue on other Fridays in the surrounding Jan-Jun 2011 control window (ratio >= 1.5).",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.5
+                },
+                "rows": [
+                  {
+                    "ratio": 2.5031253673653273
+                  }
+                ],
+                "passed": true,
+                "error": null,
+                "round": 1,
+                "latency_ms": 21
+              }
+            ]
+          },
+          {
+            "id": "h38",
+            "category": "seasonality",
+            "statement": "UK wholesale bulk buying spike on 25 March 2011 reflects end-of-quarter budget flush, not duplicate rows.",
+            "verdict": "unknown",
+            "is_true_cause": false,
+            "queries": [],
+            "evidence": []
+          },
+          {
+            "id": "h39",
+            "category": "seasonality",
+            "statement": "A UK weather-driven demand event on 2011-03-25 lifted basket sizes across many stock codes.",
+            "verdict": "unknown",
+            "is_true_cause": false,
+            "queries": [],
+            "evidence": []
+          },
+          {
+            "id": "h40",
+            "category": "seasonality",
+            "statement": "Post-holiday UK restocking lull reversed with a one-day catch-up surge on 2011-03-25.",
+            "verdict": "rejected",
+            "is_true_cause": false,
+            "queries": [
+              {
+                "sql": "WITH daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN country = 'United Kingdom' THEN revenue ELSE 0 END) AS uk_rev, SUM(CASE WHEN country <> 'United Kingdom' THEN revenue ELSE 0 END) AS nonuk_rev FROM sales WHERE CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY 1), ctrl AS (SELECT AVG(uk_rev) AS uk_avg, AVG(nonuk_rev) AS nonuk_avg FROM daily WHERE DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND d <> CAST('2011-03-25' AS DATE)), anom AS (SELECT uk_rev, nonuk_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)) SELECT (a.uk_rev / NULLIF(c.uk_avg, 0)) - (a.nonuk_rev / NULLIF(c.nonuk_avg, 0)) AS did_ratio FROM anom AS a CROSS JOIN ctrl AS c",
+                "predicate": "If H is true, the UK anomaly-day revenue ratio versus same-weekday control Fridays exceeds the non-UK ratio by at least 1.0, indicating a UK-specific one-day catch-up surge.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.0
+                },
+                "_round": 1
+              }
+            ],
+            "evidence": [
+              {
+                "sql": "WITH daily AS (SELECT CAST(invoice_date AS DATE) AS d, SUM(CASE WHEN country = 'United Kingdom' THEN revenue ELSE 0 END) AS uk_rev, SUM(CASE WHEN country <> 'United Kingdom' THEN revenue ELSE 0 END) AS nonuk_rev FROM sales WHERE CAST(invoice_date AS DATE) BETWEEN CAST('2011-02-25' AS DATE) AND CAST('2011-04-22' AS DATE) GROUP BY 1), ctrl AS (SELECT AVG(uk_rev) AS uk_avg, AVG(nonuk_rev) AS nonuk_avg FROM daily WHERE DAYOFWEEK(d) = DAYOFWEEK(CAST('2011-03-25' AS DATE)) AND d <> CAST('2011-03-25' AS DATE)), anom AS (SELECT uk_rev, nonuk_rev FROM daily WHERE d = CAST('2011-03-25' AS DATE)) SELECT (a.uk_rev / NULLIF(c.uk_avg, 0)) - (a.nonuk_rev / NULLIF(c.nonuk_avg, 0)) AS did_ratio FROM anom AS a CROSS JOIN ctrl AS c",
+                "predicate": "If H is true, the UK anomaly-day revenue ratio versus same-weekday control Fridays exceeds the non-UK ratio by at least 1.0, indicating a UK-specific one-day catch-up surge.",
+                "expect": {
+                  "kind": "scalar",
+                  "op": ">=",
+                  "value": 1.0
+                },
+                "rows": [
+                  {
+                    "did_ratio": -3.627167870726238
+                  }
+                ],
+                "passed": false,
+                "error": null,
+                "round": 1,
+                "latency_ms": 14
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "incident_id": "abstain_absent_country",
+        "incident_kind": "unknown_absent_country",
+        "db": "data/injected_abstain.duckdb",
+        "ground_truth_hypothesis": "Unknown: all United Kingdom rows are absent from the sales table for the entire period, so the data cannot determine whether the UK feed was never loaded, the country was out of scope, or UK sales simply stopped. No cause can be verified from the available data.",
+        "expected_outcome": "abstain",
+        "n_requested": 40,
+        "wall_clock_s": 0.014,
+        "round2_triggered": false,
+        "events": 1,
+        "early_stopped": false,
+        "timed_out": false,
+        "abstained": true,
+        "abstain_reason": "dimension value country='United Kingdom' has zero rows in sales; the data needed to decide is absent",
+        "llm_calls": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "cost_usd": 0.0,
+        "cost_source": "unavailable",
+        "models": {},
+        "result_usage": {
+          "tokens": {
+            "prompt": 0,
+            "completion": 0,
+            "total": 0
+          },
+          "cost_usd": 0.0,
+          "wall_clock_ms": 14,
+          "rounds": 0,
+          "deduped": 0
+        },
+        "timing": {
+          "hypotheses_tested": 0,
+          "falsified": 0,
+          "survived": 0,
+          "unknown": 0,
+          "unknown_pct": null,
+          "false_survivors": 0,
+          "true_cause_survived": false,
+          "correct_cause_rank": null,
+          "time_to_first_verdict_s": null,
+          "time_to_first_falsification_s": null,
+          "time_to_first_useful_verdict_s": null,
+          "time_to_first_true_cause_survivor_s": null,
+          "expected_outcome": "abstain",
+          "abstained": true
+        },
+        "score": {
+          "n_hypotheses": 0,
+          "true_cause_generated": false,
+          "true_cause_survived": false,
+          "true_cause_statements": [],
+          "ground_truth_hypothesis": "Unknown: all United Kingdom rows are absent from the sales table for the entire period, so the data cannot determine whether the UK feed was never loaded, the country was out of scope, or UK sales simply stopped. No cause can be verified from the available data.",
+          "best_match_score": 0.0,
+          "best_match_statement": "",
+          "decoys_total": 0,
+          "decoys_rejected": 0,
+          "decoys_rejected_pct": null,
+          "survived": 0,
+          "rejected": 0,
+          "unknown": 0,
+          "unknown_pct": null
+        },
+        "hypotheses": []
+      }
+    ],
+    "summary": {
+      "incidents": 2,
+      "cause_incidents": 1,
+      "true_cause_survived": 1,
+      "true_cause_survived_pct": 100.0,
+      "hypotheses_tested_total": 38,
+      "hypotheses_tested_mean": 19,
+      "falsified_total": 12,
+      "survived_total": 26,
+      "false_survivors_total": 15,
+      "false_survivors_mean": 7.5,
+      "unknown_pct_mean": 0.0,
+      "time_to_first_verdict_p50_s": 5.087,
+      "time_to_first_verdict_p95_s": 5.087,
+      "time_to_first_falsification_p50_s": 5.087,
+      "time_to_first_falsification_p95_s": 5.087,
+      "time_to_first_useful_verdict_p50_s": 5.091,
+      "time_to_first_useful_verdict_p95_s": 5.091,
+      "time_to_first_true_cause_survivor_p50_s": 7.832,
+      "time_to_first_true_cause_survivor_p95_s": 7.832,
+      "correct_cause_rank_mean": 3,
+      "correct_cause_rank_max": 3,
+      "abstain_incidents": 1,
+      "abstained": 1,
+      "wall_clock_s_total": 30.018,
+      "wall_clock_s_mean": 15.009,
+      "total_tokens": 219239,
+      "cost_usd_total": 0.248758
+    }
+  }
+}
