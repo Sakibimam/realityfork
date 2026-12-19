@@ -105,6 +105,55 @@ def main() -> None:
     assert ev["verdict"] == "unknown", ev
     r = run_sql(con, "SELECT revenue FROM sales")
     assert r["error"] is None and len(r["rows"]) == 3
+
+    from realityfork.tournament.verdict import decide_verdict, is_trivial_expect
+    assert is_trivial_expect({"kind": "rows", "op": ">=", "value": 1})
+    assert is_trivial_expect({"kind": "scalar", "op": ">=", "value": 0})
+    assert not is_trivial_expect({"kind": "scalar", "op": ">=", "value": 1.5})
+    assert not is_trivial_expect({"kind": "rows", "op": ">=", "value": 2})
+    # A trivial pass alone cannot support a hypothesis.
+    assert decide_verdict([{"passed": True, "expect": {"kind": "rows", "op": ">=", "value": 1}}]) == "unknown"
+    assert decide_verdict([
+        {"passed": True, "expect": {"kind": "rows", "op": ">=", "value": 1}},
+        {"passed": True, "expect": {"kind": "scalar", "op": ">=", "value": 1.5}},
+    ]) == "survived"
+    assert decide_verdict([
+        {"passed": True, "expect": {"kind": "scalar", "op": ">=", "value": 1.5}},
+        {"passed": False, "expect": {"kind": "scalar", "op": ">=", "value": 1.5}},
+    ]) == "rejected"
+
+    from realityfork.tournament.run import data_preflight
+    con2 = duckdb.connect()
+    con2.execute(
+        "CREATE TABLE sales(invoice VARCHAR, stock_code VARCHAR, description VARCHAR, quantity BIGINT, "
+        "invoice_date TIMESTAMP, price DOUBLE, customer_id DOUBLE, country VARCHAR, revenue DOUBLE)"
+    )
+    con2.execute("INSERT INTO sales VALUES ('1','A','x',1,TIMESTAMP '2011-05-10','1',1,'United Kingdom',1)")
+    assert data_preflight(con2, {"dimension": "country", "value": "United Kingdom", "start": "2011-05-10", "end": "2011-05-10"}) is None
+    assert "zero rows" in data_preflight(con2, {"dimension": "country", "value": "Germany", "start": "2011-05-10", "end": "2011-05-10"})
+    assert "stale" in data_preflight(con2, {"dimension": "country", "value": "United Kingdom", "start": "2011-05-18", "end": "2011-05-18"})
+
+    from eval.frozen_race import summarize_arm
+    inc_c = {"expected_outcome": "cause", "kind": "duplicate_ingestion", "start": "2010-12-09", "end": "2010-12-09",
+             "ground_truth_hypothesis": "Duplicate ingestion on 2010-12-09"}
+    rec_true = {"statement": "Invoices were ingested twice on 2010-12-09 producing duplicate rows", "verdict": "survived",
+                "evidence": [{"passed": True}], "time_to_verdict_s": 2.0, "compile_s": 1.0, "sql_s": 0.1}
+    rec_decoy = {"statement": "A promo on 2010-12-09 raised sales", "verdict": "survived",
+                 "evidence": [{"passed": True}], "time_to_verdict_s": 1.0, "compile_s": 0.5, "sql_s": 0.1}
+    arm = {"arm": "c1", "concurrency": 1, "abstained": False, "abstain_reason": None, "incomplete": False,
+           "incomplete_reason": None, "cap_exceeded": False, "processed": 2, "total_candidates": 2,
+           "records": [rec_true, rec_decoy], "usage": {"prompt": 10, "completion": 5, "total": 15, "cost_usd": 0.001},
+           "wall_clock_s": 2.1, "llm_calls": 2}
+    sm = summarize_arm(inc_c, arm)
+    assert sm["false_survivors"] == 1 and sm["false_clearances"] == 0 and sm["recall"] == 1
+    assert sm["time_to_first_sql_supported_correct_conclusion_s"] == 2.0
+    inc_a = {"expected_outcome": "abstain", "kind": "unknown_stale_snapshot"}
+    arm_a = {"arm": "c1", "concurrency": 1, "abstained": True, "abstain_reason": "stale", "incomplete": False,
+             "incomplete_reason": None, "cap_exceeded": False, "processed": 0, "total_candidates": 0,
+             "records": [], "usage": {"prompt": 0, "completion": 0, "total": 0, "cost_usd": 0.0},
+             "wall_clock_s": 0.0, "llm_calls": 0}
+    sm_a = summarize_arm(inc_a, arm_a)
+    assert sm_a["abstain_correct"] is True and sm_a["miss"] is False and sm_a["time_to_first_sql_supported_correct_conclusion_s"] == 0.0
     print("eval selfcheck OK")
 
 

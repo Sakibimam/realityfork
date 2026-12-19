@@ -25,6 +25,49 @@ _ROUND2_SYSTEM = (
 )
 
 
+def data_preflight(con: duckdb.DuckDBPyConnection, anomaly: Any) -> str | None:
+    """Return an abstain reason when the anomaly slice has no data to test, else None.
+
+    Shared by every tournament arm so no arm can spend tokens or draw conclusions on
+    a slice the table cannot support. Checks (1) the dimension value exists at all and
+    (2) the anomaly date window holds rows (a stale or truncated snapshot fails here).
+    """
+    an = anomaly_dict(anomaly)
+    dim = str(an.get("dimension") or "")
+    val = an.get("value")
+    if dim in {"country", "stock_code", "description", "customer_id", "invoice"} and val is not None:
+        try:
+            n_rows = con.execute(
+                f"SELECT COUNT(*) FROM sales WHERE CAST({dim} AS VARCHAR) = ?", [str(val)]
+            ).fetchone()[0]
+        except Exception:  # noqa: BLE001
+            n_rows = None
+        if n_rows == 0:
+            return f"dimension value {dim}={val!r} has zero rows in sales; the data needed to decide is absent"
+    if isinstance(anomaly, dict):
+        start = anomaly.get("start") or anomaly.get("date")
+        end = anomaly.get("end") or anomaly.get("date") or start
+    else:
+        start = getattr(anomaly, "start", None) or an.get("date")
+        end = getattr(anomaly, "end", None) or an.get("date") or start
+    start = str(start)[:10] if start else None
+    end = str(end)[:10] if end else start
+    if start:
+        try:
+            n_window = con.execute(
+                "SELECT COUNT(*) FROM sales WHERE CAST(invoice_date AS DATE) BETWEEN CAST(? AS DATE) AND CAST(? AS DATE)",
+                [str(start)[:10], str(end)[:10]],
+            ).fetchone()[0]
+        except Exception:  # noqa: BLE001
+            n_window = None
+        if n_window == 0:
+            return (
+                f"sales has zero rows between {str(start)[:10]} and {str(end)[:10]}; "
+                "the snapshot is stale or the window is missing, so no cause can be tested"
+            )
+    return None
+
+
 async def _emit(cb: EventCb, kind: str, payload: dict[str, Any]) -> None:
     if cb is None:
         return
@@ -181,52 +224,42 @@ async def run_tournament(
     schema = schema_summary(con)
     ro_con, should_close = open_readonly(con)
     usage = Usage()
-    # Data sufficiency guard: if the anomaly's dimension value has no rows at all
-    # in the table, no query can test any cause. Abstain instead of inventing one.
-    dim = str(an.get("dimension") or "")
-    val = an.get("value")
-    if dim in {"country", "stock_code", "description", "customer_id", "invoice"} and val is not None:
-        try:
-            n_rows = con.execute(
-                f"SELECT COUNT(*) FROM sales WHERE CAST({dim} AS VARCHAR) = ?", [str(val)]
-            ).fetchone()[0]
-        except Exception:  # noqa: BLE001
-            n_rows = None
-        if n_rows == 0:
-            reason = f"dimension value {dim}={val!r} has zero rows in sales; the data needed to decide is absent"
-            result = TournamentResult(
-                id=tid,
-                anomaly=an,
-                hypotheses=[],
-                tokens={"prompt": 0, "completion": 0, "total": 0},
-                cost_usd=0.0,
-                wall_clock_ms=int((time.perf_counter() - t_start) * 1000),
-                rounds=0,
-                deduped=0,
-                abstained=True,
-                abstain_reason=reason,
-            )
-            await _emit(
-                on_event,
-                "done",
-                {
-                    "id": tid,
-                    "counts": result.counts(),
-                    "wall_clock_ms": result.wall_clock_ms,
-                    "tokens": result.tokens,
-                    "cost_usd": result.cost_usd,
-                    "rounds": 0,
-                    "deduped": 0,
-                    "abstained": True,
-                    "abstain_reason": reason,
-                },
-            )
-            if should_close:
-                try:
-                    ro_con.close()
-                except Exception:  # noqa: BLE001
-                    pass
-            return result
+    # Data sufficiency guard: identical for every arm, runs before any model call.
+    reason = data_preflight(con, an)
+    if reason is not None:
+        result = TournamentResult(
+            id=tid,
+            anomaly=an,
+            hypotheses=[],
+            tokens={"prompt": 0, "completion": 0, "total": 0},
+            cost_usd=0.0,
+            wall_clock_ms=int((time.perf_counter() - t_start) * 1000),
+            rounds=0,
+            deduped=0,
+            abstained=True,
+            abstain_reason=reason,
+        )
+        await _emit(
+            on_event,
+            "done",
+            {
+                "id": tid,
+                "counts": result.counts(),
+                "wall_clock_ms": result.wall_clock_ms,
+                "tokens": result.tokens,
+                "cost_usd": result.cost_usd,
+                "rounds": 0,
+                "deduped": 0,
+                "abstained": True,
+                "abstain_reason": reason,
+            },
+        )
+        if should_close:
+            try:
+                ro_con.close()
+            except Exception:  # noqa: BLE001
+                pass
+        return result
     deduped = 0
     hypotheses: list[Hypothesis] = []
     seen_statements: list[str] = []

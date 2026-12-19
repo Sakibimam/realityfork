@@ -183,5 +183,27 @@
     },
     "db": "data/injected_abstain.duckdb",
     "expected_outcome": "abstain"
+  },
+  {
+    "id": "abstain_stale_snapshot",
+    "kind": "unknown_stale_snapshot",
+    "description": "The sales snapshot ends on 2011-05-15: 351202 rows dated 2011-05-16 or later are absent for every country. The detector reports UK revenue of 0 on 2011-05-18 against a same-weekday expectation of 23823.45 (z=-6.01). The table holds 693646 rows before the cutoff.",
+    "metric": "revenue",
+    "dimension": "country",
+    "value": "United Kingdom",
+    "start": "2011-05-18",
+    "end": "2011-05-18",
+    "observed": 0.0,
+    "expected": 23823.45,
+    "z": -6.01,
+    "ground_truth_hypothesis": "Unknown: the sales snapshot stops before the anomaly window, so no rows exist for any country on the anomaly date. The zero is stale or missing data, and no business or pipeline cause can be verified from the available table.",
+    "params": {
+      "rows_deleted": 351202,
+      "remaining_rows": 693646,
+      "snapshot_last_date": "2011-05-15",
+      "baseline_weeks": 8
+    },
+    "db": "data/injected_stale.duckdb",
+    "expected_outcome": "abstain"
   }
 ]

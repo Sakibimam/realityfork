@@ -7,6 +7,7 @@ from typing import Any
 from .execute import UnsafeSQL, validate_sql
 from .generate import anomaly_brief, anomaly_dict
 from .llm import Usage, chat_json, get_client
+from .verdict import is_trivial_expect
 
 _ALLOWED_KINDS = {"scalar", "rows"}
 _ALLOWED_OPS = {">", ">=", "<", "<=", "==", "!=", "=", "<>"}
@@ -20,6 +21,13 @@ _SYSTEM = (
     "revenue = quantity * price, negative quantity means returns. "
     "Sales data naturally contains some repeated identical line items inside an invoice and negative-quantity returns, "
     "so prefer ratio or inequality thresholds with margin over exact equality or universal claims about every row. "
+    "A query is evidence only if it fails when the hypothesis is false. The anomaly slice is already elevated versus "
+    "its baseline (see observed/expected), so a ratio of sums or counts between the anomaly slice and a control window "
+    "is elevated even when the hypothesis is false and is not a valid test. Test a scale-invariant mechanism signature: "
+    "a rate, fraction, share, median price per unit, same-entity before/after change, or a structural count that is "
+    "near zero when the mechanism is absent (such as duplicate-row groups), with a threshold far from its null value. "
+    "For business or seasonality hypotheses, require the same pattern in a control group (other countries/SKUs) or in "
+    "prior periods, so the query fails when the pattern is specific to the anomaly slice. "
     "Reply with JSON only."
 )
 
@@ -56,11 +64,14 @@ def compile_prompt(hypothesis: dict[str, Any], anomaly: Any, schema: str, error:
             f"{brief}\n\n{schema}\n\n"
             f"Hypothesis ({hypothesis.get('category')}): {hypothesis.get('statement')}\n\n"
             "Write exactly ONE falsification query: a single SELECT/WITH reading only sales.\n"
-            "Rules: (1) Each query must test the mechanism's distinctive signature against a CONTROL group/window, not restate the anomaly. "
-            "BAD: SUM(revenue) on the anomaly day >= 40000 (already known). "
-            "GOOD for seasonality/promotion/price: compare the anomaly day/SKU/country against the same weekday in other weeks, other SKUs or other countries, "
-            "and require the mechanism's signature (e.g. only this SKU group jumped, or price rose >= 20% vs before). "
-            "(2) If H is false, the query must FAIL its expectation. (3) Prefer one scalar number from one row.\n"
+            "Rules: (1) Test the mechanism's distinctive signature, not the anomaly's magnitude. The anomaly slice is "
+            "already elevated by observed/expected; a ratio of sums or counts anomaly-vs-control is elevated even if H is false. "
+            "BAD: SUM(revenue) on the anomaly day >= 40000, or discounted line COUNT ratio >= 2, or aggregate price ratio >= 1.2. "
+            "GOOD: a rate/fraction/share (e.g. fraction of lines discounted, duplicate-row share), a same-SKU/same-entity before-after "
+            "ratio, or a structural count near zero when H is absent (duplicate groups, rows with negative price). "
+            "(2) For seasonality/business/promo/price hypotheses, require the pattern in a control group (other countries or SKUs) "
+            "or in prior periods; the query must FAIL when the pattern is specific to the anomaly slice. "
+            "(3) If H is false, the query must FAIL its expectation. (4) Prefer one scalar number from one row.\n"
             '- "sql": the query.\n'
             '- "predicate": "If H is true, this query returns ...".\n'
             '- "expect": {"kind": "scalar", "op": ">=" | "<=" | ">" | "<" | "==" | "!=", "value": number}.\n'
@@ -77,7 +88,10 @@ def compile_prompt(hypothesis: dict[str, Any], anomaly: Any, schema: str, error:
         '  kind="scalar" compares the first column of the first returned row to value; '
         'kind="rows" compares the number of returned rows to value.\n'
         "Make the predicate threshold precise and meaningful (not trivially true), and make the query directly test the hypothesis. "
-        "A scalar query must return exactly one row and one numeric column.\n"
+        "A scalar query must return exactly one row and one numeric column. "
+        "Test a scale-invariant mechanism signature (rate, fraction, share, same-entity before/after ratio, or a structural "
+        "count near zero when the mechanism is absent); a ratio of sums or counts anomaly-vs-control is elevated by the anomaly "
+        "itself and is not evidence. For business/seasonality hypotheses, require the same pattern in a control group or prior period.\n"
         f"{fix}\n"
         'Reply as JSON: {"queries": [{"sql": "...", "predicate": "...", "expect": {...}}]}'
     )
@@ -137,6 +151,9 @@ async def compile_hypothesis(
         valid: list[dict[str, Any]] = []
         bad_error: str | None = None
         for q in queries:
+            if is_trivial_expect(q.get("expect")):
+                bad_error = f"expectation {q.get('expect')} is trivially true and cannot falsify the hypothesis"
+                continue
             try:
                 q["sql"] = validate_sql(q["sql"])
                 valid.append(q)
