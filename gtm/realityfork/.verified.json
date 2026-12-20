@@ -1,0 +1,194 @@
+{
+ "0c62c232d82c959d": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://x.com/Johnsontaiwo_/status/2017162857234694543",
+  "file": "DEMAND.md",
+  "line": 6,
+  "at": "2026-12-20"
+ },
+ "6cde5fe943ab334c": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://x.com/datasuperiority/status/2131916890695934140",
+  "file": "DEMAND.md",
+  "line": 13,
+  "at": "2026-12-20"
+ },
+ "070759916216d391": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://x.com/derekdguo/status/2132541954575782033",
+  "file": "DEMAND.md",
+  "line": 20,
+  "at": "2026-12-20"
+ },
+ "112e377df4620122": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://www.reddit.com/r/analytics/comments/1y73cmo/",
+  "file": "DEMAND.md",
+  "line": 27,
+  "at": "2026-12-20"
+ },
+ "e1337c61c446b3b7": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://www.reddit.com/r/analytics/comments/1ydb7f7/",
+  "file": "DEMAND.md",
+  "line": 34,
+  "at": "2026-12-20"
+ },
+ "67ff729f377fde9a": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://news.ycombinator.com/item?id=47141207",
+  "file": "DEMAND.md",
+  "line": 41,
+  "at": "2026-12-20"
+ },
+ "39e12ff3e05b0c3d": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://news.ycombinator.com/item?id=48753260",
+  "file": "DEMAND.md",
+  "line": 55,
+  "at": "2026-12-20"
+ },
+ "8ea4c27b3b47a8dc": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://www.arcodash.com/blog/why-did-this-metric-drop/",
+  "file": "DEMAND.md",
+  "line": 62,
+  "at": "2026-12-20"
+ },
+ "c2fa1606467a215a": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://data-line.vercel.app/en/metric-drop",
+  "file": "DEMAND.md",
+  "line": 69,
+  "at": "2026-12-20"
+ },
+ "a3a06acc34854098": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://e6data.com/blog/ai-powered-root-cause-analysis-causal-attribution-engine",
+  "file": "DEMAND.md",
+  "line": 75,
+  "at": "2026-12-20"
+ },
+ "83faa2a50d09acc6": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://arxiv.org/abs/2611.36264",
+  "file": "DEMAND.md",
+  "line": 82,
+  "at": "2026-12-20"
+ },
+ "e93e2f0a3b66faac": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://arxiv.org/abs/2612.10222",
+  "file": "DEMAND.md",
+  "line": 89,
+  "at": "2026-12-20"
+ },
+ "634f9c8e1abd3921": {
+  "ok": true,
+  "why": "quote found",
+  "url": "https://arxiv.org/abs/2601.16344",
+  "file": "DEMAND.md",
+  "line": 96,
+  "at": "2026-12-20"
+ },
+ "25a40259611f49c2": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+  "file": "EDGE.md",
+  "line": 8,
+  "at": "2026-12-20"
+ },
+ "6e0b6fc0eabc8cd3": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://arxiv.org/abs/2611.36264",
+  "file": "EDGE.md",
+  "line": 15,
+  "at": "2026-12-20"
+ },
+ "b91b3d3aa56e6098": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://arxiv.org/abs/2612.10222",
+  "file": "USERS.md",
+  "line": 21,
+  "at": "2026-12-20"
+ },
+ "6dbbc5126b635ae8": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://arxiv.org/abs/2611.17780",
+  "file": "EDGE.md",
+  "line": 29,
+  "at": "2026-12-20"
+ },
+ "191c149a244acf84": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://docs.fireworks.ai/updates/changelog",
+  "file": "EDGE.md",
+  "line": 36,
+  "at": "2026-12-20"
+ },
+ "b27702d480c41cbb": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://arxiv.org/abs/2502.09858",
+  "file": "EDGE.md",
+  "line": 43,
+  "at": "2026-12-20"
+ },
+ "e8f40eaced2ef57b": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://arxiv.org/abs/2601.16344",
+  "file": "EDGE.md",
+  "line": 50,
+  "at": "2026-12-20"
+ },
+ "52831c83fbcbaead": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://www.tellius.com/resources/blog/tellius-agent-mode-agentic-analytics",
+  "file": "EDGE.md",
+  "line": 57,
+  "at": "2026-12-20"
+ },
+ "362b0343c79ac6e3": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://e6data.com/blog/ai-powered-root-cause-analysis-causal-attribution-engine",
+  "file": "EDGE.md",
+  "line": 64,
+  "at": "2026-12-20"
+ },
+ "6b56f461a48114c8": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://github.com/reshmineogystats-ops/metric-detective",
+  "file": "EDGE.md",
+  "line": 71,
+  "at": "2026-12-20"
+ },
+ "b5d8349ef6de98f8": {
+  "ok": true,
+  "why": "reachable",
+  "url": "https://news.ycombinator.com/item?id=48753260",
+  "file": "USERS.md",
+  "line": 16,
+  "at": "2026-12-20"
+ }
+}
