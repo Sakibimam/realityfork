@@ -1567,3 +1567,210 @@ p {
     animation-duration: 1ms;
   }
 }
+
+/* ---------- Bring your own CSV ---------- */
+
+.upload {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upload-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upload-active {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.upload-alert {
+  margin-top: 0;
+}
+
+.upload-mapping {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--raised);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upload-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upload-file-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 280px;
+}
+
+.upload-file-meta {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  margin-right: auto;
+}
+
+.upload-preview-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: var(--panel);
+}
+
+.upload-preview {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.upload-preview th,
+.upload-preview td {
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upload-preview th {
+  color: var(--ink-soft);
+  font-weight: 600;
+  background: var(--panel);
+}
+
+.upload-preview tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.col-kind {
+  margin-left: 6px;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 1px 4px;
+  vertical-align: middle;
+}
+
+.col-kind.col-date {
+  color: var(--unknown);
+  border-color: var(--unknown-line);
+}
+
+.col-kind.col-number {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.upload-fields {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.upload select {
+  height: 32px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  padding: 0 8px;
+  max-width: 240px;
+  transition: border-color 120ms ease;
+}
+
+.upload select:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.upload select:disabled {
+  color: var(--ink-mute);
+}
+
+.upload-mode {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  height: 32px;
+  align-items: center;
+}
+
+.upload-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.upload-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.upload-times {
+  color: var(--ink-mute);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.upload-dims {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.upload-dim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 16px;
+}
+
+.upload-dim-label {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.upload-hint {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+
+.upload-actions {
+  display: flex;
+  gap: 8px;
+}
