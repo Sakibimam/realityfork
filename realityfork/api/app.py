@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -60,6 +60,14 @@ def _load_data_module():
     return loader, detect
 
 
+def _load_uploads_module():
+    try:
+        from realityfork.data import uploads
+    except Exception as exc:  # data lane not landed yet
+        raise HTTPException(status_code=503, detail=f"data lane unavailable: {exc}")
+    return uploads
+
+
 class _AnomalyCache:
     def __init__(self) -> None:
         self.lock = asyncio.Lock()
@@ -91,14 +99,71 @@ def _detect_sync(loader, detect) -> list[dict[str, Any]]:
     return out
 
 
+def _detect_dataset_sync(dataset_id: str) -> list[dict[str, Any]]:
+    uploads = _load_uploads_module()
+    _loader, detect = _load_data_module()
+    meta = uploads.load_dataset(dataset_id)
+    dims = [d for d in meta.get("dimensions", []) if d in detect.ALLOWED_DIMS]
+    con = uploads.open_dataset_readonly(dataset_id)
+    try:
+        raw = detect.detect_anomalies(con, metric="revenue", dims=dims or detect.DEFAULT_DIMS)
+    finally:
+        con.close()
+    out = []
+    for a in raw:
+        d = _jsonable(a)
+        d["_raw"] = a
+        out.append(d)
+    return out
+
+
+class _DatasetAnomalyCache(_AnomalyCache):
+    def __init__(self, dataset_id: str) -> None:
+        super().__init__()
+        self.dataset_id = dataset_id
+
+    async def get(self) -> list[Any]:
+        if self.anomalies is None:
+            async with self.lock:
+                if self.anomalies is None:
+                    anomalies = await asyncio.to_thread(_detect_dataset_sync, self.dataset_id)
+                    self.by_id = {str(a["id"]): a["_raw"] for a in anomalies}
+                    self.anomalies = [{k: v for k, v in a.items() if k != "_raw"} for a in anomalies]
+        return self.anomalies
+
+
 _anomaly_cache = _AnomalyCache()
+_dataset_caches: dict[str, _DatasetAnomalyCache] = {}
+
+
+def _dataset_cache(dataset_id: str) -> _DatasetAnomalyCache:
+    uploads = _load_uploads_module()
+    try:
+        uploads.dataset_paths(dataset_id)
+    except uploads.DatasetError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    cache = _dataset_caches.get(dataset_id)
+    if cache is None:
+        cache = _DatasetAnomalyCache(dataset_id)
+        _dataset_caches[dataset_id] = cache
+    return cache
 
 
 class _Tournament:
-    def __init__(self, tid: str, anomaly_id: str, n: int) -> None:
+    def __init__(
+        self,
+        tid: str,
+        anomaly_id: str,
+        n: int,
+        *,
+        db_path: str = DB_PATH,
+        dataset_id: str | None = None,
+    ) -> None:
         self.id = tid
         self.anomaly_id = anomaly_id
         self.n = n
+        self.db_path = db_path
+        self.dataset_id = dataset_id
         self.status = "running"
         self.events: list[tuple[str, Any]] = []
         self.result: Any = None
@@ -145,7 +210,11 @@ async def _run_tournament(t: _Tournament, anomaly: Any) -> None:
             from realityfork.tournament.run import run_tournament
         except Exception as exc:
             raise RuntimeError(f"lane unavailable: {exc}")
-        con = await asyncio.to_thread(loader.load_retail, DB_PATH)
+        if t.dataset_id is None:
+            con = await asyncio.to_thread(loader.load_retail, t.db_path)
+        else:
+            uploads = _load_uploads_module()
+            con = await asyncio.to_thread(uploads.open_dataset_readonly, t.dataset_id)
         try:
             async def on_event(kind: str, payload: Any = None) -> None:
                 await t.push(kind, payload)
@@ -164,6 +233,7 @@ async def _run_tournament(t: _Tournament, anomaly: Any) -> None:
 class TournamentRequest(BaseModel):
     anomaly_id: str
     n: int = Field(default=40, ge=1, le=200)
+    dataset_id: str | None = None
 
 
 @app.get("/api/health")
@@ -171,19 +241,63 @@ async def health() -> dict[str, Any]:
     return {"ok": True, "db": DB_PATH, "db_exists": Path(DB_PATH).exists()}
 
 
+@app.post("/api/datasets")
+async def upload_dataset(
+    file: UploadFile = File(...), mapping: str = Form(...)
+) -> dict[str, Any]:
+    uploads = _load_uploads_module()
+    try:
+        mapping_obj = json.loads(mapping)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"mapping is not valid JSON: {exc}")
+    if not isinstance(mapping_obj, dict):
+        raise HTTPException(status_code=400, detail="mapping must be a JSON object")
+
+    def _run() -> dict[str, Any]:
+        tmp_csv = None
+        try:
+            tmp_csv, _size = uploads.save_upload(file.file)
+            dataset_id = uploads.new_dataset_id()
+            return uploads.create_dataset(tmp_csv, mapping_obj, dataset_id)
+        except uploads.DatasetError:
+            raise
+        finally:
+            if tmp_csv is not None:
+                tmp_csv.unlink(missing_ok=True)
+
+    try:
+        return await asyncio.to_thread(_run)
+    except uploads.DatasetError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except Exception as exc:  # duckdb read_csv or unexpected parse failure
+        raise HTTPException(status_code=400, detail=f"could not load CSV: {exc}")
+
+
 @app.get("/api/anomalies")
-async def anomalies() -> list[dict[str, Any]]:
-    return await _anomaly_cache.get()
+async def anomalies(dataset_id: str | None = None) -> list[dict[str, Any]]:
+    if dataset_id is None:
+        return await _anomaly_cache.get()
+    try:
+        return await _dataset_cache(dataset_id).get()
+    except HTTPException:
+        raise
+    except ValueError as exc:  # DatasetError from the dataset lane
+        raise HTTPException(status_code=getattr(exc, "status", 400), detail=str(exc))
 
 
 @app.post("/api/tournaments")
 async def create_tournament(req: TournamentRequest) -> dict[str, Any]:
-    await _anomaly_cache.get()
-    anomaly = _anomaly_cache.by_id.get(req.anomaly_id)
+    dataset_id = req.dataset_id or None
+    if dataset_id is None:
+        cache = _anomaly_cache
+    else:
+        cache = _dataset_cache(dataset_id)
+    await cache.get()
+    anomaly = cache.by_id.get(req.anomaly_id)
     if anomaly is None:
         raise HTTPException(status_code=404, detail=f"unknown anomaly_id: {req.anomaly_id}")
     tid = uuid.uuid4().hex[:12]
-    t = _Tournament(tid, req.anomaly_id, req.n)
+    t = _Tournament(tid, req.anomaly_id, req.n, dataset_id=dataset_id)
     _tournaments[tid] = t
     t.task = asyncio.create_task(_run_tournament(t, anomaly))
 
