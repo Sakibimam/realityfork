@@ -4,7 +4,7 @@ BIN := $(VENV)/bin
 PORT ?= 8789
 WEB_PORT ?= 5173
 
-.PHONY: setup data dev eval demo demo-all test clean
+.PHONY: setup data dev eval demo demo-all test pages clean
 
 setup:
 	uv venv --python $(PYTHON) --allow-existing $(VENV)
@@ -29,6 +29,9 @@ demo-all:
 
 test: setup
 	$(BIN)/python -m pytest tests/api -q
+
+pages:
+	cd web && VITE_BASE=/realityfork/ npm run build
 
 clean:
 	rm -rf $(VENV)

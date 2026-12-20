@@ -110,6 +110,9 @@ async def run_one(
             "is_true_cause": is_true_cause(incident, str(hd.get("statement", ""))),
             "queries": hd.get("queries", []),
             "evidence": hd.get("evidence", []),
+            "model": hd.get("model"),
+            "latency_ms": hd.get("latency_ms"),
+            "tokens": hd.get("tokens"),
         })
     return {
         "incident_id": incident.get("id"),

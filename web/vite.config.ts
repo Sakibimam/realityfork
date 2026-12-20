@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
+  // VITE_BASE lets the same static build deploy under a sub path, e.g.
+  // GitHub Pages project pages at /realityfork/ (VITE_BASE=/realityfork/).
+  base: process.env.VITE_BASE || "/",
   plugins: [react()],
   server: {
     port: 5173,
