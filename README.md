@@ -64,6 +64,14 @@ make test                 # API test suite
 
 The sequential baseline is `python -m eval.baseline_sequential`. The incident set used for the numbers above is rebuilt with `python -m eval.make_incidents`, which writes `data/incidents_all.json`.
 
+## Replay mode and incident report
+
+The board can replay a recorded tournament with no API key and no backend. `python scripts/export_replay.py` converts the `missing_country_feed` and `duplicate_ingestion` incidents of `eval/results/tournament.json` into ordered event lists with the same payload shapes the SSE stream emits (`hypothesis`, `query`, `verdict`, `round`, `done`) and recorded relative timestamps, written to `web/public/replays/<incident>.json`. Open `http://127.0.0.1:5173/?replay=missing_country_feed` (or `?replay=duplicate_ingestion`) and the board fetches the replay file and plays the events on the recorded timeline, with a 1x/4x speed toggle. A chip marks the run as a replay of a recorded run with its date.
+
+Each hypothesis card shows the served model, its latency and its tokens, and the header shows aggregate tokens per second while a run is in progress. `GET /api/tournaments/{id}/report.md` returns a markdown incident report: the anomaly, survivors ranked with their SQL and first evidence rows, the rejected count with the strongest rejections, unknowns, model calls, tokens, cost and wall clock. After a run finishes, the board's Download report button fetches that endpoint, or in replay mode renders the same report client-side from the replay events.
+
+The static build deploys to GitHub Pages under `/realityfork/`: `VITE_BASE=/realityfork/ npm run build` (or `make pages`) sets the Vite base path, and `.github/workflows/pages.yml` builds and publishes `web/dist` on push to `main`.
+
 ## How it works
 
 ```
@@ -123,8 +131,10 @@ Example from a live run: a hypothesis claimed a timezone or date-boundary conver
 | `realityfork/tournament/execute.py` | Read-only SQL execution with SELECT-only guard, table allowlist, row cap and timeout |
 | `realityfork/tournament/verdict.py` | Deterministic verdicts from predicate results |
 | `realityfork/tournament/run.py` | Orchestrates the race, streams events (`hypothesis`, `query`, `verdict`, `round`, `done`) and the abstain guard |
-| `realityfork/api/app.py` | FastAPI: `GET /api/health`, `GET /api/anomalies`, `POST /api/tournaments`, `GET /api/tournaments/{id}`, `GET /api/tournaments/{id}/stream` (SSE) |
-| `web/` | Vite + React + TypeScript incident console: anomaly queue with dimension tabs and z-ladder, four-lane race board, evidence drawer, live clock and token/cost meters |
+| `realityfork/report.py` | Renders the markdown incident report from a tournament's event stream |
+| `realityfork/api/app.py` | FastAPI: `GET /api/health`, `GET /api/anomalies`, `POST /api/tournaments`, `GET /api/tournaments/{id}`, `GET /api/tournaments/{id}/stream` (SSE), `GET /api/tournaments/{id}/report.md` |
+| `scripts/export_replay.py` | Exports recorded tournaments to `web/public/replays/<incident>.json` for the offline replay board |
+| `web/` | Vite + React + TypeScript incident console: anomaly queue with dimension tabs and z-ladder, four-lane race board, evidence drawer, live clock and token/cost meters, replay mode and report download |
 | `eval/` | Tournament and sequential evaluation, incident builder, usage meter, self-check |
 
 The board is a dark incident console: a queue of detected anomalies with a same-weekday z-ladder, one anomaly on trial, and a race board with In flight, Survived, Rejected and Unknown lanes. Cards move as each predicate resolves. Every card opens a drawer with the hypothesis, model latency, each query's predicate, SQL and returned rows. The header runs a live clock, token counter and cost meter. Design notes and reference research live in `docs/ui-research.md`.
