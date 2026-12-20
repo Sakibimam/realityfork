@@ -15,15 +15,42 @@ async function json<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function fetchAnomalies(): Promise<Anomaly[]> {
-  return json(await fetch(`${BASE}/api/anomalies`));
+export async function fetchAnomalies(datasetId?: string | null): Promise<Anomaly[]> {
+  const q = datasetId ? `?dataset_id=${encodeURIComponent(datasetId)}` : "";
+  return json(await fetch(`${BASE}/api/anomalies${q}`));
 }
 
-export async function createTournament(anomaly_id: string, n: number): Promise<{ id: string }> {
+export type DatasetMapping = {
+  date: string;
+  revenue?: string;
+  quantity?: string;
+  price?: string;
+  dimensions: Record<string, string>;
+};
+
+export type DatasetInfo = {
+  dataset_id: string;
+  rows: number;
+  date_range: [string, string] | null;
+  dimensions: string[];
+};
+
+export async function uploadDataset(file: File, mapping: DatasetMapping): Promise<DatasetInfo> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("mapping", JSON.stringify(mapping));
+  return json(await fetch(`${BASE}/api/datasets`, { method: "POST", body: form }));
+}
+
+export async function createTournament(
+  anomaly_id: string,
+  n: number,
+  datasetId?: string | null
+): Promise<{ id: string }> {
   const res = await fetch(`${BASE}/api/tournaments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ anomaly_id, n }),
+    body: JSON.stringify(datasetId ? { anomaly_id, n, dataset_id: datasetId } : { anomaly_id, n }),
   });
   return json(res);
 }

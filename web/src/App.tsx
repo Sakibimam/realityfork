@@ -4,6 +4,7 @@ import type { Anomaly, DonePayload, Evidence, Hypothesis, Verdict } from "./type
 import { AnomalyQueue } from "./components/AnomalyQueue";
 import { DetailDrawer } from "./components/DetailDrawer";
 import { HypothesisCard } from "./components/HypothesisCard";
+import { UploadDataset } from "./components/UploadDataset";
 import { fmtClock, fmtCost, fmtMoney, fmtTokens } from "./format";
 
 type Phase = "idle" | "running" | "done" | "error";
@@ -75,6 +76,7 @@ export default function App() {
   const [anomaliesError, setAnomaliesError] = useState<string | null>(null);
   const [loadingAnomalies, setLoadingAnomalies] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [datasetId, setDatasetId] = useState<string | null>(null);
 
   const [n, setN] = useState(40);
   const [tid, setTid] = useState<string | null>(null);
@@ -99,7 +101,7 @@ export default function App() {
     setLoadingAnomalies(true);
     setAnomaliesError(null);
     try {
-      const list = await fetchAnomalies();
+      const list = await fetchAnomalies(datasetId);
       setAnomalies(list);
       setSelectedId((cur) => {
         if (cur && list.some((a) => a.id === cur)) return cur;
@@ -110,7 +112,7 @@ export default function App() {
     } finally {
       setLoadingAnomalies(false);
     }
-  }, []);
+  }, [datasetId]);
 
   useEffect(() => {
     void loadAnomalies();
@@ -297,7 +299,7 @@ export default function App() {
     setTid(null);
     window.history.replaceState(null, "", window.location.pathname);
     try {
-      const { id } = await createTournament(selectedId, n);
+      const { id } = await createTournament(selectedId, n, datasetId);
       window.history.replaceState(null, "", `${window.location.pathname}?tournament=${encodeURIComponent(id)}`);
       setTid(id);
     } catch (e) {
@@ -451,6 +453,8 @@ export default function App() {
               </button>
             </div>
           </div>
+
+          <UploadDataset onSelectDataset={setDatasetId} />
 
           {runError && (
             <div className="alert" role="alert">
