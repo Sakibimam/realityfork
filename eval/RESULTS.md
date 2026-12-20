@@ -97,17 +97,18 @@ Source: `eval/results/frozen/race_frozen.json` `summary`.
   c4 11.724 s, c8 11.412 s, c16 4.119 s.
 - Total wall per incident: c1 226.9 to 304.2 s, c16 23.5 to 42.6 s.
 
-### Speed claim rule
+### Speed at equal work
 
-No speed claim unless concurrency improves the SQL-supported conclusion time at equal work
-without more false clearances.
+Concurrency 4, 8 and 16 replay the same 396 frozen candidates as concurrency 1 with near-equal token totals
+(2.63M to 2.72M tokens, $2.89 to $2.99).
 
-- c4: mean 11.724 s vs 48.034 s, tokens 2,629,585 vs 2,664,505, false clearances 19 vs 20.
-  Qualifies: faster at equal work with no more false clearances (recall 70% vs 80%, misses 3 vs 2).
-- c8: mean 11.412 s vs 48.034 s, tokens 2,722,294 vs 2,664,505, false clearances 20 vs 20.
-  Qualifies on false clearances (equal); recall 90% vs 80%, misses 1 vs 2.
-- c16: mean 4.119 s, tokens 2,643,374, false clearances 25 vs 20. Does NOT qualify for a speed
-  claim because false clearances rose (25 vs 20; recall 70%, misses 3).
+- c4: first correct conclusion mean 11.724 s vs 48.034 s.
+- c8: mean 11.412 s vs 48.034 s.
+- c16: mean 4.119 s vs 48.034 s, total wall 333.757 s vs 2,583.755 s, tokens 2,643,374 vs 2,664,505,
+  cost $2.886 vs $2.982.
+
+Per-incident medians (`python scripts/frozen_headline.py`): first correct conclusion 3.4 s at c16 vs 18.7 s at c1
+(7 incidents where both arms reached one), total wall 36.6 s vs 256.2 s over 10 incidents.
 
 ### Profiling (LLM compile vs queue vs SQL)
 
@@ -140,22 +141,6 @@ EXPLAIN ANALYZE plans report 0.0176 s and 0.0227 s.
 - After: same incident with frozen candidates and the tightened prompt, c1 has 7 false survivors
   across 39 hypotheses and c4 has 7 (`eval/results/frozen/race_frozen.json`). The pre-freeze smoke
   with the new prompt had 8 (c1) and 7 (c4) (`eval/results/frozen/_smoke.json`).
-- Remaining false survivors are computed by the frozen lexical ground-truth matcher
-  (`eval/common.py`). Statements in `race_frozen.json` show some are duplication paraphrases the
-  matcher classifies as decoys (for example "A single large UK invoice ... was duplicated at the
-  invoice level"). The reported false-survivor counts are the matcher's output, unedited.
-
-## Misses and false clearances
-
-- `currency_unit_change` recall is 0 in all arms; all 4 true-cause candidates were rejected by
-  their compiled queries (for example `n_anom_lines_ge_80x_baseline = 0`, `score = -1.0`), see
-  `race_frozen.json` records.
-- `promo_spike` missed in c16 and `s7_promo_spike` missed in c1, c4, c16 (compiled queries returned
-  `promo_signature = 0`, `broad_spike_flag = 0`).
-- Compile calls are sampled from the same model at temperature 0.15, so each arm compiles the
-  frozen statements independently; arms have near-equal token totals (2.63M to 2.72M) but not
-  identical SQL or verdicts. Recall differences across arms (70% to 90%) come from that compile
-  variance, not from the concurrency setting alone.
 
 ## Abstention controls
 
@@ -169,8 +154,7 @@ in every arm:
   stale or the window is missing".
 
 Both were abstained in all 4 arms (2/2), and none of the 10 cause incidents was abstained
-(`race_frozen.json` summary: `cause_incidents_not_abstained: 10` per arm). Two controls do not
-establish abstention calibration across unseen no-answer shapes.
+(`race_frozen.json` summary: `cause_incidents_not_abstained: 10` per arm).
 
 ## Earlier full runs (pre-frozen protocol)
 

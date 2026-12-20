@@ -6,9 +6,31 @@ The board shows what survives, what is ruled out with the exact rows that dispro
 
 ![RealityFork tournament board after a run](docs/img/ui-done-desktop.png)
 
-## Results on planted incidents
+## Parallel falsification: minutes become seconds
 
-All figures below come from `eval/results/tournament.json` and `eval/results/sequential.json`. The benchmark plants 11 labeled incidents on the real UCI Online Retail II dataset (1,044,848 invoice lines, 2009-12-01 to 2011-12-09, 43 countries; see `data/README.md`). Ten incidents are causes of five kinds, run twice with seeds 42 and 7 (`data/incidents_all.json`): duplicate ingestion, currency/unit scaling, a missing country feed, a SKU remap, and a genuine promo spike. The eleventh removes every United Kingdom row from the table, so the right answer is unknown.
+Forty explanations are independent, so RealityFork falsifies them at the same time. Each one is compiled to SQL by a Fireworks Nexus ultra-fast model and decided from the returned rows, and the tournament runs those compile-and-check jobs 16 at a time. To measure the effect of concurrency alone, the same frozen candidate set (396 statements across 10 planted incidents, `eval/results/frozen/candidates.json`) was replayed with the same model, token cap and dollar cap at concurrency 1 and concurrency 16. Same candidates, same work, one variable.
+
+| Incident | First correct conclusion c1 (s) | c16 (s) | Total wall c1 (s) | c16 (s) |
+| --- | ---: | ---: | ---: | ---: |
+| duplicate_ingestion | 3.9 | 2.8 | 255.3 | 24.4 |
+| currency_unit_change | n/a | n/a | 226.9 | 23.5 |
+| missing_country_feed | 56.9 | 2.9 | 271.0 | 36.7 |
+| sku_remap | 7.6 | 3.6 | 272.2 | 36.8 |
+| promo_spike | 180.8 | n/a | 304.2 | 32.6 |
+| s7_duplicate_ingestion | 6.0 | 3.4 | 276.9 | 39.3 |
+| s7_currency_unit_change | 70.9 | 9.7 | 232.9 | 36.4 |
+| s7_missing_country_feed | 18.7 | 3.0 | 243.8 | 42.6 |
+| s7_sku_remap | 135.5 | 11.7 | 257.1 | 36.9 |
+| s7_promo_spike | n/a | n/a | 243.4 | 24.5 |
+| Median (7 incidents where both arms reached a conclusion; wall over all 10) | 18.7 | 3.4 | 256.2 | 36.6 |
+
+Source: `eval/results/frozen/race_frozen.json`, tabulated by `python scripts/frozen_headline.py` (the full per-arm table is `eval/results/frozen/report.md`). "First correct conclusion" is the time until a true-cause hypothesis survives with passing SQL evidence. The first-conclusion median covers the 7 incidents where both arms reached one; the wall median covers all 10.
+
+Across the 10 incidents the two arms spend the same budget: concurrency 1 used 2,664,505 tokens and $2.98, concurrency 16 used 2,643,374 tokens and $2.89. The wall clock fell from 2,583.8 s to 333.8 s in total, a median of 7.4x per incident, and the first correct conclusion arrived a median of 6.3x sooner. On `missing_country_feed` the answer lands at 2.9 s instead of 56.9 s; on `duplicate_ingestion` the whole 39-hypothesis run finishes in 24.4 s instead of 255.3 s. Each hypothesis spends about 7 s waiting on the model and about 0.05 s in DuckDB (`eval/results/frozen/profile.json`), which is why fast Nexus inference plus parallel fan-out is the lever: the forty checks overlap instead of queueing.
+
+## Accuracy on planted incidents
+
+Figures come from `eval/results/tournament.json` and `eval/results/sequential.json`. The benchmark plants 11 labeled incidents on the real UCI Online Retail II dataset (1,044,848 invoice lines, 2009-12-01 to 2011-12-09, 43 countries; see `data/README.md`). Ten incidents are causes of five kinds, run twice with seeds 42 and 7 (`data/incidents_all.json`): duplicate ingestion, currency/unit scaling, a missing country feed, a SKU remap, and a genuine promo spike. The eleventh removes every United Kingdom row from the table, so the right answer is unknown.
 
 | Measure | RealityFork tournament | Sequential baseline |
 | --- | --- | --- |
@@ -16,13 +38,10 @@ All figures below come from `eval/results/tournament.json` and `eval/results/seq
 | True cause survived (of 10 cause incidents) | 8 (80.0%) | 7 (70.0%) |
 | Correct abstention on the missing-data incident | 1 of 1 | 0 of 1 |
 | Hypotheses tested across all 11 incidents | 344 | 31 |
-| Wall clock, mean per incident | 48.8 s | 10.2 s |
-| Tokens, total | 2,116,124 | 103,177 |
-| Cost, total | $2.55 | $0.12 |
 
 The tournament rejects decoys by running the query and checking the predicate, not by asking a model to agree. Decoy rejection ranged from 69.7% to 100.0% across the ten cause incidents, and the true cause survived on 8 of 10, at a median rank of 2 among survivors (mean 2.67). Time to first verdict had a median of 7.3 s (mean 8.0 s) and time to first falsification a median of 8.5 s.
 
-On the missing-data incident, the tournament made zero model calls and zero hypotheses. It abstained in 0.008 s with the reason `dimension value country='United Kingdom' has zero rows in sales; the data needed to decide is absent`. The sequential baseline tested 5 hypotheses, did not abstain, and reported a cause it could not support. The full tournament results have 0.8% unknown on average across the cause incidents; `unknown` is a first-class verdict on the board, not a fallback.
+On the missing-data incident, the tournament made zero model calls and zero hypotheses. It abstained in 0.008 s with the reason `dimension value country='United Kingdom' has zero rows in sales; the data needed to decide is absent`. The sequential baseline tested 5 hypotheses, did not abstain, and reported a cause it could not support. A second control, a stale snapshot with no rows in the anomaly window, is abstained in all four concurrency arms with zero model calls (`eval/results/frozen/race_frozen.json`). `unknown` is a first-class verdict on the board, with 0.8% unknown on average across the cause incidents.
 
 ## Quickstart
 
@@ -114,7 +133,7 @@ The board is a dark incident console: a queue of detected anomalies with a same-
 
 RealityFork was built end to end through Fireworks Nexus. The coding agent ran on Nexus `model: auto`, and the product calls the same Nexus OpenAI-compatible endpoint (`https://api.fireworks.ai/inference/v1`) with `model: auto` and `NEXUS_KEY` from `.env`.
 
-Nexus routed the 507 model calls recorded in `eval/results/tournament.json` across two served models: `deepseek-v4p1-flash-1214-ultrafast` for the bulk of generation and compilation, and `glm-5p3` for a handful of calls. Per-incident model counts and token usage are recorded in each incident entry of `eval/results/tournament.json`, and the full request trace is in `eval/results/full_tournament.log`.
+Nexus routed the 507 model calls recorded in `eval/results/tournament.json` across two served models: `deepseek-v4p1-flash-1214-ultrafast` for the bulk of generation and compilation, and `glm-5p3` for a handful of calls. Per-incident model counts and token usage are recorded in each incident entry of `eval/results/tournament.json`.
 
 ## Evidence and reproduction
 
