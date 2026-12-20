@@ -1,6 +1,16 @@
-import type { Anomaly, DonePayload, Evidence, Hypothesis, QuerySpec, Verdict } from "./types";
+import type {
+  Anomaly,
+  DonePayload,
+  Evidence,
+  Hypothesis,
+  QuerySpec,
+  ReplayFile,
+  Verdict,
+} from "./types";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
+// Static assets (replays) live under the Vite base so a /realityfork/ Pages build resolves them.
+const STATIC_BASE = import.meta.env.BASE_URL || "/";
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -50,6 +60,11 @@ function asQuerySpec(q: unknown): QuerySpec {
   };
 }
 
+function normalizeModel(src: Record<string, unknown>): string | undefined {
+  const m = src.model;
+  return m != null && String(m) !== "" && String(m) !== "auto" ? String(m) : undefined;
+}
+
 export function normalizeHypothesis(raw: unknown): Hypothesis | null {
   const o = (raw ?? {}) as Record<string, unknown>;
   const src = (o.hypothesis ?? o) as Record<string, unknown>;
@@ -70,8 +85,9 @@ export function normalizeHypothesis(raw: unknown): Hypothesis | null {
     queries,
     verdict,
     evidence,
-    model: src.model != null ? String(src.model) : undefined,
+    model: normalizeModel(src),
     latency_ms: typeof src.latency_ms === "number" ? src.latency_ms : undefined,
+    tokens: typeof src.tokens === "number" ? src.tokens : undefined,
   };
 }
 
@@ -88,27 +104,22 @@ function parseEvent(raw: string): unknown {
   }
 }
 
-export function streamTournament(id: string, handlers: StreamHandlers): () => void {
-  const es = new EventSource(`${BASE}/api/tournaments/${id}/stream`);
-  let finished = false;
-
-  const listen = (kind: string, fn: (data: unknown) => void) => {
-    es.addEventListener(kind, (e) => {
-      const msg = e as MessageEvent;
-      fn(parseEvent(msg.data));
-    });
-  };
-
-  listen("hypothesis", (data) => {
+/**
+ * Apply one raw stream event to the handler set. Both the live SSE stream and the
+ * recorded replay driver feed events through this dispatcher so a replay drives
+ * exactly the same UI path as a live run.
+ */
+export function dispatchStreamEvent(kind: string, data: unknown, handlers: StreamHandlers): void {
+  if (kind === "hypothesis") {
     const o = (data ?? {}) as Record<string, unknown>;
     const list = Array.isArray(o.hypotheses) ? o.hypotheses : [data];
     for (const item of list) {
       const h = normalizeHypothesis(item);
       if (h) handlers.onHypothesis({ ...h, verdict: null });
     }
-  });
-
-  listen("query", (data) => {
+    return;
+  }
+  if (kind === "query") {
     const o = (data ?? {}) as Record<string, unknown>;
     handlers.onQuery(idFrom(o), {
       sql: o.sql != null ? String(o.sql) : undefined,
@@ -120,9 +131,9 @@ export function streamTournament(id: string, handlers: StreamHandlers): () => vo
       round: typeof o.round === "number" ? o.round : undefined,
       latency_ms: typeof o.latency_ms === "number" ? o.latency_ms : undefined,
     });
-  });
-
-  listen("verdict", (data) => {
+    return;
+  }
+  if (kind === "verdict") {
     const o = (data ?? {}) as Record<string, unknown>;
     const full = normalizeHypothesis(o.hypothesis ?? data);
     if (full && full.verdict) {
@@ -132,16 +143,57 @@ export function streamTournament(id: string, handlers: StreamHandlers): () => vo
     const v = String(o.verdict ?? "");
     if (v !== "survived" && v !== "rejected" && v !== "unknown") return;
     handlers.onVerdict(idFrom(o), v);
-  });
-
-  listen("round", (data) => {
+    return;
+  }
+  if (kind === "round") {
     const o = (data ?? {}) as Record<string, unknown>;
     handlers.onRound(typeof o.round === "number" ? o.round : 2);
-  });
+    return;
+  }
+  if (kind === "done") {
+    handlers.onDone((data ?? {}) as DonePayload);
+    return;
+  }
+  if (kind === "error") {
+    const o = (data ?? {}) as Record<string, unknown>;
+    handlers.onError({ error: typeof o.error === "string" ? o.error : "The tournament stream reported an error." });
+  }
+}
 
+export async function fetchReplay(name: string): Promise<ReplayFile> {
+  const res = await fetch(`${STATIC_BASE}replays/${encodeURIComponent(name)}.json`);
+  if (!res.ok) {
+    throw new Error(`${res.status} ${res.statusText}: the replay "${name}" was not found`);
+  }
+  return (await res.json()) as ReplayFile;
+}
+
+export async function fetchTournamentReport(id: string): Promise<string> {
+  const res = await fetch(`${BASE}/api/tournaments/${id}/report.md`);
+  if (!res.ok) {
+    throw new Error(`${res.status} ${res.statusText}`);
+  }
+  return res.text();
+}
+
+export function streamTournament(id: string, handlers: StreamHandlers): () => void {
+  const es = new EventSource(`${BASE}/api/tournaments/${id}/stream`);
+  let finished = false;
+
+  const listen = (kind: string, fn: (data: unknown) => void) => {
+    es.addEventListener(kind, (e) => {
+      const msg = e as MessageEvent;
+      fn(parseEvent(msg.data));
+    });
+  };
+
+  listen("hypothesis", (data) => dispatchStreamEvent("hypothesis", data, handlers));
+  listen("query", (data) => dispatchStreamEvent("query", data, handlers));
+  listen("verdict", (data) => dispatchStreamEvent("verdict", data, handlers));
+  listen("round", (data) => dispatchStreamEvent("round", data, handlers));
   listen("done", (data) => {
     finished = true;
-    handlers.onDone((data ?? {}) as DonePayload);
+    dispatchStreamEvent("done", data, handlers);
   });
 
   // EventSource fires a plain "error" event on disconnect too (including the normal

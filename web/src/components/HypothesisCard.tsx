@@ -58,6 +58,12 @@ export function HypothesisCard({ h, onOpen }: Props) {
   const open = () => onOpen(h.id);
   const state = h.verdict ?? "flight";
   const cat = h.category.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const obs: { label: string; title?: string }[] = [];
+  if (h.model) obs.push({ label: h.model, title: `compiled by ${h.model}` });
+  if (h.latency_ms != null && h.latency_ms > 0) {
+    obs.push({ label: `${Math.round(h.latency_ms).toLocaleString("en")} ms`, title: "time from generation to verdict" });
+  }
+  if (h.tokens != null && h.tokens > 0) obs.push({ label: `${h.tokens.toLocaleString("en")} tok`, title: "tokens for this hypothesis" });
 
   return (
     <div
@@ -87,6 +93,16 @@ export function HypothesisCard({ h, onOpen }: Props) {
       </div>
 
       <p className="hcard-statement">{h.statement}</p>
+
+      {obs.length > 0 && (
+        <div className="hcard-obs">
+          {obs.map((o) => (
+            <span key={o.label} className="obs-chip" title={o.title}>
+              {o.label}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="hcard-ev">
         {h.verdict === "survived" && (

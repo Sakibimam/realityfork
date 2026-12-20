@@ -150,11 +150,15 @@ export function DetailDrawer({ h, onClose }: Props) {
             </div>
             <div>
               <dt>Model</dt>
-              <dd>{shown.model ?? "auto"}</dd>
+              <dd title={shown.model ?? undefined}>{shown.model ?? "pending"}</dd>
             </div>
             <div>
               <dt>Latency</dt>
-              <dd>{shown.latency_ms != null ? `${Math.round(shown.latency_ms).toLocaleString("en")} ms` : "pending"}</dd>
+              <dd>{shown.latency_ms != null && shown.latency_ms > 0 ? `${Math.round(shown.latency_ms).toLocaleString("en")} ms` : "pending"}</dd>
+            </div>
+            <div>
+              <dt>Tokens</dt>
+              <dd>{shown.tokens != null && shown.tokens > 0 ? shown.tokens.toLocaleString("en") : "pending"}</dd>
             </div>
             <div>
               <dt>Queries</dt>
