@@ -275,6 +275,7 @@ async def run_tournament(
 
     async def process_hypothesis(cat: str, statement: str, seq: int) -> None:
         h = Hypothesis(id=f"h{seq:02d}", category=cat, statement=statement)
+        t_hyp = time.perf_counter()
         async with lock:
             hypotheses.append(h)
         await _emit(on_event, "hypothesis", {"hypothesis": h.to_dict()})
@@ -287,18 +288,22 @@ async def run_tournament(
                 client, {"category": cat, "statement": statement}, anomaly, schema, compile_sem, terse=terse
             )
             usage.add(u)
+            # Per-card observability, straight from the real response usage.
+            h.model = u.model
+            h.tokens = u.total
             for q in queries:
                 q["_round"] = 1
             h.queries = queries
             if not queries:
                 h.verdict = "unknown"
+                h.latency_ms = int((time.perf_counter() - t_hyp) * 1000)
                 async with lock:
                     state["decided"] += 1
                 await _emit(on_event, "verdict", {"hypothesis": h.to_dict()})
                 return
             await _execute_queries(ro_con, h, 1, on_event, query_sem)
             h.verdict = decide_verdict(h.evidence)
-            h.latency_ms = int((time.perf_counter() - t_start) * 1000)
+            h.latency_ms = int((time.perf_counter() - t_hyp) * 1000)
             async with lock:
                 state["decided"] += 1
                 if h.verdict == "survived":
@@ -395,6 +400,8 @@ async def run_tournament(
             cost_usd=round(usage.cost_usd, 6),
             wall_clock_ms=int((time.perf_counter() - t_start) * 1000),
             rounds=rounds,
+            models=dict(usage.models),
+            llm_calls=usage.calls,
             deduped=deduped,
             early_stopped=early_stopped,
             timed_out=timed_out,
@@ -410,6 +417,8 @@ async def run_tournament(
                 "cost_usd": result.cost_usd,
                 "rounds": rounds,
                 "deduped": deduped,
+                "models": dict(usage.models),
+                "llm_calls": usage.calls,
                 "early_stopped": early_stopped,
                 "timed_out": timed_out,
             },

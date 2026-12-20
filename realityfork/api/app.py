@@ -18,7 +18,7 @@ from typing import Any
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 load_dotenv()
@@ -212,6 +212,20 @@ async def get_tournament(tid: str) -> dict[str, Any]:
         else:
             body["result"] = t.result
     return body
+
+
+@app.get("/api/tournaments/{tid}/report.md")
+async def tournament_report(tid: str) -> PlainTextResponse:
+    t = _tournaments.get(tid)
+    if t is None:
+        raise HTTPException(status_code=404, detail=f"unknown tournament: {tid}")
+    from realityfork.report import render_report
+
+    result = t.result if isinstance(t.result, dict) else {}
+    if result and "anomaly" not in result:
+        result = {**result, "anomaly": {"id": t.anomaly_id}}
+    md = render_report(list(t.events), result)
+    return PlainTextResponse(md, media_type="text/markdown; charset=utf-8")
 
 
 @app.get("/api/tournaments/{tid}/stream")

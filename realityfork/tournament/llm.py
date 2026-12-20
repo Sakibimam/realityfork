@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -24,12 +24,20 @@ class Usage:
     completion: int = 0
     total: int = 0
     cost_usd: float = 0.0
+    model: str | None = None
+    calls: int = 0
+    models: dict[str, int] = field(default_factory=dict)
 
     def add(self, other: "Usage") -> None:
         self.prompt += other.prompt
         self.completion += other.completion
         self.total += other.total
         self.cost_usd += other.cost_usd
+        self.calls += other.calls
+        if other.model:
+            self.model = other.model
+        for name, count in other.models.items():
+            self.models[name] = self.models.get(name, 0) + count
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -37,6 +45,9 @@ class Usage:
             "completion": self.completion,
             "total": self.total,
             "cost_usd": round(self.cost_usd, 6),
+            "model": self.model,
+            "calls": self.calls,
+            "models": dict(self.models),
         }
 
 
@@ -61,9 +72,12 @@ def get_client() -> AsyncOpenAI:
 
 
 def usage_from_response(resp: Any) -> Usage:
+    served = getattr(resp, "model", None)
+    served = str(served) if served else None
+    models = {served: 1} if served else {}
     u = getattr(resp, "usage", None)
     if u is None:
-        return Usage()
+        return Usage(model=served, calls=1, models=models)
     prompt = int(getattr(u, "prompt_tokens", 0) or 0)
     completion = int(getattr(u, "completion_tokens", 0) or 0)
     total = int(getattr(u, "total_tokens", prompt + completion) or 0)
@@ -73,7 +87,15 @@ def usage_from_response(resp: Any) -> Usage:
         cost = extra.get("cost")
     if cost is None:
         cost = (prompt / 1e6) * _FALLBACK_IN_PER_MTOK + (completion / 1e6) * _FALLBACK_OUT_PER_MTOK
-    return Usage(prompt=prompt, completion=completion, total=total, cost_usd=float(cost))
+    return Usage(
+        prompt=prompt,
+        completion=completion,
+        total=total,
+        cost_usd=float(cost),
+        model=served,
+        calls=1,
+        models=models,
+    )
 
 
 def parse_json(text: str) -> Any:

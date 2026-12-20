@@ -12,8 +12,9 @@ class Hypothesis:
     queries: list[dict[str, Any]] = field(default_factory=list)
     verdict: str = "unknown"
     evidence: list[dict[str, Any]] = field(default_factory=list)
-    model: str = "auto"
+    model: str | None = None
     latency_ms: int = 0
+    tokens: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -29,6 +30,8 @@ class TournamentResult:
     wall_clock_ms: int = 0
     rounds: int = 1
     model: str = "auto"
+    models: dict[str, int] = field(default_factory=dict)
+    llm_calls: int = 0
     deduped: int = 0
     early_stopped: bool = False
     timed_out: bool = False
